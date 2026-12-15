@@ -70,13 +70,13 @@ Clearing site data in the browser deletes the list, so export now and then if yo
 
 ## Using it
 
-- **Tabs:** Tonight, Watched, Watching, To Watch, On Hold, Dropped, Someday Shelf, Map, Dark Map. The number next to a tab is how many shows are in it.
+- **Tabs:** Tonight, Watched, Watching, To Watch, On Hold, Dropped, Someday Shelf. The number next to a tab is how many shows are in it.
+- **Swipe:** a clear sideways swipe on the list moves to the next or previous page. On a desktop, the left and right arrow keys do the same. Tapping a tab still works exactly as before.
 - **Tonight** shows your in-progress shows (up to three slots), the comfort-show fallback, and the queue filtered by streaming service.
 - **To Watch** batches the queue by platform.
 - **Watched** shows the stats strip, genre chips (with a Teen sub-chip), and a sort by rating, A to Z or recently added.
 - **Add / edit / delete:** the `+ Add show` button, or tap any card. Fields: title, list, platforms, genre, rating out of ten, total episodes, one-line note, actors, comfort-show flag.
-- **Actors** are comma separated. Every actor you add becomes a hub on the map, and two shows sharing one are linked automatically.
-- **Map / Dark Map:** drag a node to move it, tap a show to open it, tap empty space to expand. The chips toggle genre, platform and actor hubs.
+- **Actors** are comma separated, so a show can list several.
 - **Search** filters by title, note, genre, platform and actor.
 - **◐** switches light and dark. By default it follows your phone's setting; tapping it picks one and remembers the choice.
 - **Edit** opens the design panel (fonts, colours, corners, spacing, tint, glow, per-genre colours) if you want to change the look.

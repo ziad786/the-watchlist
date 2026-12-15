@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Watchlist</title>
-<meta name="description" content="A personal TV watchlist. Watched, Watching, To Watch, On Hold, Dropped and a Someday Shelf, with a comfort-show slot, platform batching, one-line notes, episode counts, personal ratings and an Obsidian-style graph map.">
+<meta name="description" content="A personal TV watchlist. Watched, Watching, To Watch, On Hold, Dropped and a Someday Shelf, with a comfort-show slot, platform batching, one-line notes, episode counts and personal ratings.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f0e0c" media="(prefers-color-scheme: dark)">
@@ -22,6 +22,7 @@
 :root[data-theme="dark"]{--bg:#0f0e0c;--fg:#ece5d6;--mut:#988f80;--card:#181613;--line:#2c2820;--gold:#d4af5f;color-scheme:dark}
 :root[data-theme="light"]{--bg:#f6f1e7;--fg:#1d1b19;--mut:#7a7165;--card:#fffdf8;--line:#e0d6c3;--gold:#9a7424;color-scheme:light}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{overscroll-behavior-x:none}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.5 Jost,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-text-size-adjust:100%}
 .w{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
@@ -61,13 +62,11 @@ h2 small{font:400 12px Jost,sans-serif;color:var(--mut);margin-left:8px;letter-s
 .empty{color:var(--mut);padding:30px 0;font-style:italic}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .st{font-size:12px;padding:3px 10px}
-#cv{width:100%;height:68vh;min-height:420px;background:var(--card);border:1px solid var(--line);border-radius:8px;touch-action:none}
-.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:10px}
-.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-.leg label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
-.leg input{width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer}
-#mw.full{position:fixed;inset:0;z-index:20;background:var(--bg);padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
-#mw.full #cv{flex:1;height:auto;min-height:0}
+#main.sw-next{animation:swNext .24s ease}
+#main.sw-prev{animation:swPrev .24s ease}
+@keyframes swNext{from{opacity:.3;transform:translateX(22px)}to{opacity:1;transform:none}}
+@keyframes swPrev{from{opacity:.3;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#main.sw-next,#main.sw-prev{animation:none}}
 @media (max-width:600px){
 body{font-size:13px}
 .w{padding:14px 12px 40px}
@@ -96,9 +95,6 @@ h2{font-size:18px;margin:16px 0 8px}
 .note{font-size:12px;margin-top:4px}
 .slot{padding:10px;font-size:12px;min-height:56px}
 .row button.st{font-size:11px;padding:3px 8px}
-#cv{height:58vh;min-height:320px}
-.leg{gap:8px;font-size:11px}
-.leg input{width:18px;height:18px}
 #ed{gap:8px 10px;padding:10px;font-size:10px}
 #ed input[type=color]{width:34px;height:24px}
 .ov{padding:10px 8px}
@@ -119,7 +115,7 @@ h2{font-size:18px;margin:16px 0 8px}
 :root{--fh:"Cormorant Garamond",Georgia,serif;--fb:Jost,system-ui,sans-serif;--rad:6px;--gap:12px;--tint:12;--glow:40}
 body{font-family:var(--fb)}
 h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
-.slot,.md,#cv{border-radius:var(--rad)}
+.slot,.md{border-radius:var(--rad)}
 #ed{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin:14px 0;padding:14px;border:1px solid var(--gold);background:var(--card);font-size:12px;color:var(--mut);border-radius:var(--rad)}
 #ed label{display:flex;flex-direction:column;gap:3px;letter-spacing:.08em;text-transform:uppercase}
 #ed input[type=color]{width:46px;height:30px;padding:1px;cursor:pointer}
@@ -290,11 +286,10 @@ function grouped(l){if(!l.length)return'';const g={};l.forEach(s=>(pls(s).length
 function render(){
  const all=S.shows.filter(s=>s.st==='watched').length;
  $('#sub').textContent=`${all} watched`;
- const tabs=[['tonight','Tonight'],...ST,['map','Map'],['dmap','Dark Map']];
+ const tabs=[['tonight','Tonight'],...ST];
  $('#nav').innerHTML=tabs.map(([k,n])=>`<button data-v="${k}" class="${V===k?'on':''}">${n}${SN[k]?`<b>${S.shows.filter(s=>s.st===k).length}</b>`:''}</button>`).join('');
  const m=$('#main');
  if(V==='tonight')m.innerHTML=tonight();
- else if(V==='map'||V==='dmap'){m.innerHTML=`<p class="lead">Every show is a dot. Hubs are genres, platforms and actors (gold). Every actor you add appears here, and links two shows automatically when they share one. Drag, hover, tap a show to open it, or tap empty space to expand.${V==='dmap'?' Peaky Blinders holds the centre.':''}</p><div id="mw" class="${MF?'full':''}"><div class="chips" id="mo"><button class="chip ${M.g?'on':''}" data-m="g">Genre</button><button class="chip ${M.p?'on':''}" data-m="p">Platform</button><button class="chip ${M.a?'on':''}" data-m="a">Actors</button>${V==='dmap'?`<button class="chip ${DE?'on':''}" id="de" style="margin-left:auto">✎ Edit</button>`:''}<button class="chip" id="mx" ${V==='dmap'?'':'style="margin-left:auto"'}>${MF?'✕ Close':'⤢ Expand'}</button></div>${V==='dmap'&&DE?`<div class="leg" id="dep" style="margin:0 0 10px;gap:18px"><label>Map background <input type="color" data-dm="bg" value="${DM.bg}"></label><label>Connection lines <input type="color" data-dm="ln" value="${DM.ln}"></label><button class="chip" id="dmr">Reset</button></div>`:''}<canvas id="cv"></canvas><div class="leg">${GE.map(g=>`<label><input type="color" data-gc="${g}" value="${COL[g]}">${g}</label>`).join('')}</div></div>`;startMap()}
  else if(V==='watched')m.innerHTML=watched();
  else{const l=by(V);m.innerHTML=`<p class="lead">${INTRO[V]}</p>`+(l.length?(V==='towatch'?grouped(l):`<div class="grid">${l.map(card).join('')}</div>`):`<div class="empty">Nothing here yet. Use “Add show”.</div>`)}
 }
@@ -328,7 +323,7 @@ function openM(id){
  <div class="two"><div><label>Genre</label><select id="f_g">${o(GE,s.g)}</select></div><div><label>My rating /10</label><input id="f_r" type="number" min="0" max="10" step="0.5" value="${s.r}" placeholder="–"></div></div>
  <div class="two"><div><label>Total episodes</label><input id="f_ep" type="number" min="0" step="1" value="${s.ep}" placeholder="–"></div><div id="f_sgw"><label>Sub-genre</label><select id="f_sg"><option value="">None</option><option ${s.sg==='Teen'?'selected':''}>Teen</option></select></div></div>
  <label>One-line context note</label><input id="f_n" maxlength="40" placeholder="dark, slow burn" value="${esc(s.n)}">
- <label>Actors (comma separated, powers the map)</label><input id="f_a" value="${esc(s.a)}" placeholder="Cillian Murphy, Tom Hardy">
+ <label>Actors (comma separated)</label><input id="f_a" value="${esc(s.a)}" placeholder="Cillian Murphy, Tom Hardy">
  <label class="ck"><input id="f_c" type="checkbox" ${s.c?'checked':''}> Comfort show (can sit in the fallback slot)</label>
  <div class="row" style="margin-top:16px"><button class="pri" id="sv">Save</button><button id="cx">Cancel</button>${id?'<button id="dl" style="margin-left:auto">Delete</button>':''}</div></div>`;
  $('#cx').onclick=()=>ov.hidden=true;
@@ -344,54 +339,9 @@ function openM(id){
   save();ov.hidden=true;render()};
  if(id)$('#dl').onclick=()=>{if(!confirm(`Delete “${s.t}”?`))return;S.shows=S.shows.filter(x=>x.id!==id);if(S.cs===id)S.cs=(S.shows.find(x=>x.c)||{}).id||null;save();ov.hidden=true;render()};
 }
-/* map */
-const M={g:1,p:0,a:1};let MID=0,MF=false;const POS={},POSD={};let DE=false;const DM0={bg:'#060608',ln:'#2a1a1c'};let DM={...DM0};try{DM={...DM0,...JSON.parse(localStorage.getItem('tvwl-dm')||'{}')}}catch(e){}
-function startMap(){
- const cv=$('#cv');if(!cv)return;const id=++MID;const DK=V==='dmap',PS=DK?POSD:POS;if(DK)cv.style.background=DM.bg;
- const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
- const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
- const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim();
- const N=[],L=[],hub={},rnd=k=>PS[k]?{x:PS[k][0]*W,y:PS[k][1]*H,vx:0,vy:0}:{x:W/2+Math.random()*300-150,y:H/2+Math.random()*300-150,vx:0,vy:0};
- const hb=(k,l,col,r)=>hub[k]||(hub[k]={k,l,h:1,col,r,...rnd(k)},N.push(hub[k]),hub[k]);
- const LV=S.shows.filter(s=>s.st!=='dropped'&&s.st!=='hold');const cnt={},names=s=>[...new Set((s.a||'').split(/[,;/]/).map(z=>z.trim()).filter(Boolean))];
- LV.forEach(s=>names(s).forEach(a=>{const k=a.toLowerCase();cnt[k]=(cnt[k]||0)+1}));
- S.shows.forEach(s=>{
-  if(s.st==='dropped'||s.st==='hold')return;const n={k:s.id,s,col:COL[s.g]||'#999',r:3.5+(+s.r||5)*.45,...rnd(s.id)};if(/^peaky blinders$/i.test(s.t.trim())){n.pin=1;if(DK)n.r=17;n.x=W/2;n.y=H/2}N.push(n);
-  if(M.g&&s.g){const h=hb('g'+s.g,s.g,COL[s.g],8);h.gn=s.g;if(s.sg){const sh=hb('s'+s.sg,s.sg,COL[s.g],6);sh.gn=s.g;L.push([sh,h],[n,sh])}else L.push([n,h])}
-  if(M.p)pls(s).forEach(p=>L.push([n,hb('p'+p,p,C('--mut'),7)]));
-  if(M.a)names(s).forEach(a=>{const k=a.toLowerCase(),h=hb('a'+k,a,C('--gold'),cnt[k]>1?6:4);h.solo=cnt[k]<2;L.push([n,h])});
- });
- const par=new Map(N.map(n=>[n,n]));const fd=n=>{while(par.get(n)!==n){par.set(n,par.get(par.get(n)));n=par.get(n)}return n};
- L.forEach(([a,b])=>par.set(fd(a),fd(b)));
- const sc=new Map();N.forEach(n=>{if(n.s){const r=fd(n);sc.set(r,(sc.get(r)||0)+1)}});
- const keep=n=>sc.get(fd(n))>1,kn=N.filter(keep),kl=L.filter(([a])=>keep(a));
- N.length=0;N.push(...kn);L.length=0;L.push(...kl);
- const nb=new Map(N.map(n=>[n,new Set([n])]));L.forEach(([a,b])=>{nb.get(a).add(b);nb.get(b).add(a)});
- let hov=null,drag=null,moved=0,alpha=Object.keys(PS).length?.25:1;
- function tick(){
-  for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j];let dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy+.5;if(d2>60000)continue;const d=Math.sqrt(d2),f=(a.h||b.h?1500:700)/d2*alpha;dx=dx/d*f;dy=dy/d*f;a.vx-=dx;a.vy-=dy;b.vx+=dx;b.vy+=dy}
-  L.forEach(([a,b])=>{const dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)||1,f=(d-(b.h&&b.r===8?55:70))*.02*alpha,fx=dx/d*f,fy=dy/d*f;a.vx+=fx;a.vy+=fy;b.vx-=fx;b.vy-=fy});
-  N.forEach(n=>{n.vx+=(W/2-n.x)*.0025*alpha;n.vy+=(H/2-n.y)*.0025*alpha;if(n.pin){n.x=W/2;n.y=H/2;n.vx=n.vy=0}else if(n!==drag){n.vx*=.8;n.vy*=.8;n.x=Math.min(W-12,Math.max(12,n.x+n.vx));n.y=Math.min(H-12,Math.max(12,n.y+n.vy))}});
-  N.forEach(n=>PS[n.k]=[n.x/W,n.y/H]);alpha=Math.max(.12,alpha*.992)}
- function draw(){
-  x.clearRect(0,0,W,H);if(!N.length){x.fillStyle=C('--mut');x.font='14px Jost,sans-serif';x.textAlign='center';x.fillText('No connections yet. Shows appear once they share a genre, platform or actor.',W/2,H/2);return}const line=DK?DM.ln:C('--line'),fg=DK?'#a89f8e':C('--fg');const ch=hov?(DK?new Set([...nb.get(hov)].flatMap(k=>[...nb.get(k)])):nb.get(hov)):null;
-  L.forEach(([a,b])=>{const on=hov&&ch.has(a)&&ch.has(b);x.strokeStyle=on?(DK?'#9c2a2a':C('--gold')):line;x.globalAlpha=on?1:.9;x.lineWidth=on?1.4:1;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()});
-  if(DK){const T=Date.now()/2800;L.forEach(([a,b],i)=>{const on=hov&&ch.has(a)&&ch.has(b),t=(T+i*.137)%1,s0=Math.max(0,t-.22),px=u=>a.x+(b.x-a.x)*u,py=u=>a.y+(b.y-a.y)*u;const g=x.createLinearGradient(px(s0),py(s0),px(t),py(t));g.addColorStop(0,'rgba(176,28,28,0)');g.addColorStop(1,`rgba(${on?'255,70,60':'176,28,28'},${(1-t)*(on?1:.8)})`);x.strokeStyle=g;x.lineWidth=on?3:2;x.shadowBlur=on?14:8;x.shadowColor='#b01c1c';x.beginPath();x.moveTo(px(s0),py(s0));x.lineTo(px(t),py(t));x.stroke();x.shadowBlur=0})}
-  x.globalAlpha=1;x.font='11px Jost,sans-serif';x.textAlign='center';
-  N.forEach(n=>{const dim=hov&&!ch.has(n);x.globalAlpha=dim?.2:(DK?.88:1);x.fillStyle=n.s?(COL[n.s.g]||'#999'):n.gn?COL[n.gn]:n.col;if(DK){x.shadowBlur=n.pin?30:10;x.shadowColor=n.pin?'#b01c1c':x.fillStyle}x.beginPath();if(n.h){x.arc(n.x,n.y,n.r,0,7);x.fill();x.strokeStyle=fg;x.lineWidth=1.5;x.stroke()}else{x.arc(n.x,n.y,n.r,0,7);x.fill()}
-   x.shadowBlur=0;if(n.pin&&DK){const t=Date.now()/600;x.strokeStyle='#8a1c1c';x.lineWidth=2;x.globalAlpha=.55+.3*Math.sin(t);x.beginPath();x.arc(n.x,n.y,n.r+8+3*Math.sin(t),0,7);x.stroke();x.globalAlpha=1}
-   if((n.h&&!n.solo)||n.pin||n===hov||(hov&&ch.has(n))||n.s&&n.s.r>=10){const lb=n.h?n.l:n.s.t,tw=x.measureText(lb).width,tx=Math.min(W-4-tw/2,Math.max(4+tw/2,n.x)),ty=Math.min(H-4,Math.max(11,n.y-n.r-5));x.fillStyle=fg;x.fillText(lb,tx,ty)}});if(DK){const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.65)');x.shadowBlur=0;x.globalAlpha=1;x.fillStyle=g;x.fillRect(0,0,W,H)}
-  x.globalAlpha=1}
- function loop(){if(id!==MID||(V!=='map'&&V!=='dmap')||!document.body.contains(cv))return;tick();draw();requestAnimationFrame(loop)}
- const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
- const hit=(px,py)=>{for(let i=N.length-1;i>=0;i--){const n=N[i];if(Math.hypot(n.x-px,n.y-py)<=n.r+5)return n}return null};
- cv.onpointermove=e=>{const[px,py]=pos(e);if(drag){drag.x=px;drag.y=py;drag.vx=drag.vy=0;moved++;alpha=.5}else{hov=hit(px,py);cv.style.cursor=hov?'pointer':'default'}};
- cv.onpointerdown=e=>{const[px,py]=pos(e);drag=hov=hit(px,py);moved=0;if(drag)cv.setPointerCapture(e.pointerId)};
- cv.onpointerup=()=>{if(drag&&moved<4&&drag.s)openM(drag.s.id);else if(!drag&&!MF){MF=true;render()}drag=null};
- loop()}
 /* export / import */
 function exportJSON(){
- const payload={app:'the-watchlist',version:2,exported:new Date().toISOString(),comfort:S.cs,shows:S.shows,design:D,map:DM};
+ const payload={app:'the-watchlist',version:2,exported:new Date().toISOString(),comfort:S.cs,shows:S.shows,design:D};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
  const a=document.createElement('a'),u=URL.createObjectURL(blob);
  a.href=u;a.download='the-watchlist-'+new Date().toISOString().slice(0,10)+'.json';
@@ -409,27 +359,23 @@ function importJSON(file){
   if(!confirm('Import '+shows.length+' shows? This replaces the list you have now.'))return;
   S={shows,cs:(j&&shows.some(s=>s.id===j.comfort))?j.comfort:((shows.find(s=>s.c)||{}).id||null)};
   if(j&&j.design&&typeof j.design==='object'){D={...DD,...j.design};D.c={...(D.c||{})};D.gc={...(D.gc||{})};applyD();saveD()}
-  if(j&&j.map&&typeof j.map==='object'){DM={...DM0,...j.map};try{localStorage.setItem('tvwl-dm',JSON.stringify(DM))}catch(e){}}
   save();render();
  };
  fr.readAsText(file);
 }
 /* events */
 document.addEventListener('click',e=>{
- const t=e.target,c=t.closest('[data-v],[data-gf],[data-tp],[data-start],[data-m],.card,#shuf,#mx,[data-addw],#de,#dmr');if(!c)return;
+ const t=e.target,c=t.closest('[data-v],[data-gf],[data-tp],[data-start],.card,#shuf,[data-addw]');if(!c)return;
  if(c.dataset.v){V=c.dataset.v;render()}
  else if('gf' in c.dataset){GF=c.dataset.gf;render()}
  else if('tp' in c.dataset){TP=c.dataset.tp;render()}
  else if(c.dataset.start){const s=S.shows.find(x=>x.id===c.dataset.start);s.st='watching';save();render()}
- else if(c.dataset.m){M[c.dataset.m]^=1;render()}
  else if('addw' in c.dataset)openM()
- else if(c.id==='de'){DE=!DE;render()}
- else if(c.id==='dmr'){DM={...DM0};try{localStorage.removeItem('tvwl-dm')}catch(x){}render()}
- else if(c.id==='mx'){MF=!MF;render()}
+
  else if(c.id==='shuf'){const p=S.shows.filter(s=>s.c&&s.id!==S.cs);if(p.length){S.cs=p[Math.floor(Math.random()*p.length)].id;save();render()}}
  else if(c.dataset.id)openM(c.dataset.id)});
 document.addEventListener('change',e=>{if(e.target.id==='so'){SO=e.target.value;render()}});
-$('#q').oninput=e=>{Q=e.target.value.trim().toLowerCase();if(V!=='map'&&V!=='dmap'&&V!=='tonight')render()};
+$('#q').oninput=e=>{Q=e.target.value.trim().toLowerCase();if(V!=='tonight')render()};
 $('#add').onclick=()=>openM();
 $('#ov').onclick=e=>{if(e.target.id==='ov')e.target.hidden=true};
 $('#th').onclick=()=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;setTheme(!d);ed();render()};
@@ -451,8 +397,51 @@ $('#ed').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  else if(d.d)D[d.d]=(d.d==='fh'||d.d==='fb')?+t.value:t.value;else return;
  applyD();saveD();if(d.gc)render()});
 $('#ed').addEventListener('click',e=>{if(e.target.id==='dres'){D={...DD,c:{},gc:{}};try{localStorage.removeItem('tvwl-design')}catch(x){}applyD();ed();render()}});
-$('#main').addEventListener('input',e=>{const dm=e.target.dataset.dm;if(dm){DM[dm]=e.target.value;try{localStorage.setItem('tvwl-dm',JSON.stringify(DM))}catch(x){}const c=$('#cv');if(c&&dm==='bg')c.style.background=DM.bg;return}const g=e.target.dataset.gc;if(!g)return;D.gc[g]=e.target.value;applyD();saveD()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden){$('#ov').hidden=true;return}if(e.key==='Escape'&&MF){MF=false;render()}});
+$('#main').addEventListener('input',e=>{const g=e.target.dataset.gc;if(!g)return;D.gc[g]=e.target.value;applyD();saveD()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden){$('#ov').hidden=true;return}});
+/* swipe + arrow keys between pages */
+const VIEWS=['tonight',...STK];
+const SWIPE_OFF='nav,.chips,input,select,textarea,button,#ed,#ov,canvas';
+let TS=null,SUPPRESS=0;
+function goStep(dir){
+ const i=VIEWS.indexOf(V),n=i+dir;
+ if(i<0||n<0||n>=VIEWS.length)return;
+ V=VIEWS[n];
+ const m=$('#main');
+ m.classList.remove('sw-next','sw-prev');void m.offsetWidth;
+ m.classList.add(dir>0?'sw-next':'sw-prev');
+ render();
+ clearTimeout(goStep._t);goStep._t=setTimeout(()=>m.classList.remove('sw-next','sw-prev'),300);
+ const b=$('#nav button.on');if(b&&b.scrollIntoView)try{b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}catch(_){}
+}
+document.addEventListener('touchstart',e=>{
+ TS=null;
+ if(e.touches.length!==1)return;
+ if(e.target.closest&&e.target.closest(SWIPE_OFF))return;
+ const t=e.touches[0];TS={x:t.clientX,y:t.clientY,t:Date.now(),done:false};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+ if(!TS||TS.done||e.touches.length!==1)return;
+ const t=e.touches[0],dx=t.clientX-TS.x,dy=t.clientY-TS.y;
+ if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-TS.t<800){
+  TS.done=true;SUPPRESS=Date.now()+450;
+  if(e.cancelable)e.preventDefault();
+  goStep(dx<0?1:-1);
+ }
+},{passive:false});
+document.addEventListener('touchend',()=>{TS=null},{passive:true});
+document.addEventListener('touchcancel',()=>{TS=null},{passive:true});
+document.addEventListener('click',e=>{
+ if(SUPPRESS&&Date.now()<SUPPRESS){SUPPRESS=0;e.stopPropagation();e.preventDefault();}
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ const el=e.target,tag=(el.tagName||'').toLowerCase();
+ if(tag==='input'||tag==='select'||tag==='textarea'||el.isContentEditable)return;
+ if(!$('#ov').hidden)return;
+ if(e.key==='ArrowRight'){goStep(1);e.preventDefault()}
+ else if(e.key==='ArrowLeft'){goStep(-1);e.preventDefault()}
+});
 applyD();
 render();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}

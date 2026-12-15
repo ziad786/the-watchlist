@@ -1,7 +1,7 @@
 {
   "name": "The Watchlist",
   "short_name": "Watchlist",
-  "description": "A personal TV watchlist: Watched, Watching, To Watch, On Hold, Dropped and a Someday Shelf, with a comfort-show slot, platform batching and a graph map.",
+  "description": "A personal TV watchlist: Watched, Watching, To Watch, On Hold, Dropped and a Someday Shelf, with a comfort-show slot, platform batching.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
