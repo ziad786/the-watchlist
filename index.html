@@ -182,6 +182,14 @@ h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
 @keyframes spWOut{from{opacity:1}to{opacity:0}}
 @keyframes spFade{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){#splash{display:none!important}}
+#bkbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9998;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.28);font-size:13px;line-height:1.35}
+#bkbar span{flex:1}
+#bkbar button{padding:6px 10px;font-size:12px;white-space:nowrap}
+.bkl{display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto}
+.bkr{display:flex;align-items:center;gap:12px;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.bkr b{display:block;font-weight:500}
+.bkr .meta{display:block;font-size:12px;color:var(--mut)}
+.bkr button{padding:6px 12px;font-size:12px}
 
 </style>
 </head>
@@ -190,7 +198,7 @@ h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
 <div class="w">
 <header>
  <div><h1>The <em>Watchlist</em></h1><div class="sub" id="sub"></div></div>
- <div class="tools"><input id="q" type="search" placeholder="Search title, note, actor…"><button class="pri" id="add">+ Add show</button><button id="eb">Edit</button><button id="ex">Export</button><button id="im">Import</button><button id="th" title="Light / dark">◐</button></div>
+ <div class="tools"><input id="q" type="search" placeholder="Search title, note, actor…"><button class="pri" id="add">+ Add show</button><button id="eb">Edit</button><button id="ex">Export</button><button id="im">Import</button><button id="bk" title="Backups">Backups</button><button id="th" title="Light / dark">◐</button></div>
 </header>
 <nav id="nav"></nav>
 <div id="ed" hidden></div>
@@ -308,7 +316,12 @@ const EPC={"Peaky Blinders":36,"Friends":236,"Supernatural":327,"Snowfall":60,"A
 const epk=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const EPCM=(()=>{const m={};for(const k in EPC)m[epk(k)]=EPC[k];return m})();
 function seed(){return SEED.split('\n').map((l,i)=>{let[t,g,p,r,a,st,ep]=l.split('|');if(a==='hold'||a==='dropped'){st=a;a=''}return{id:'s'+i,t,g:g==='Teen'?'Drama':g,sg:g==='Teen'?'Teen':'',p,r:r?+r:'',ep:ep?+ep:'',n:'',a:(a||'').split('/').join(', '),st:st||'watched',c:COMFORT.includes(t)?1:0,ts:i}})}
-const KEY='tvwl-v1';let S,V=(()=>{try{return localStorage.getItem('tvwl-v')||'watched'}catch(e){return'watched'}})(),Q='',GF='',SO='r',TP='';
+const KEY='tvwl-v1';
+const SNAP='tvwl-snaps';
+const snapRead=()=>{try{const a=JSON.parse(localStorage.getItem(SNAP)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const snapWrite=a=>{try{localStorage.setItem(SNAP,JSON.stringify(a));return true}catch(e){return false}};
+const snapOK=x=>{try{const o=JSON.parse(x.b);return !!(o&&o.s&&Array.isArray(o.s.shows)&&o.s.shows.length)}catch(e){return false}};
+let S,V=(()=>{try{return localStorage.getItem('tvwl-v')||'watched'}catch(e){return'watched'}})(),Q='',GF='',SO='r',TP='';
 const FONTS=[['Cormorant Garamond','"Cormorant Garamond",Georgia,serif'],['Cinzel','Cinzel,Georgia,serif'],['Playfair Display','"Playfair Display",Georgia,serif'],['Jost','Jost,system-ui,sans-serif'],['Josefin Sans','"Josefin Sans",system-ui,sans-serif'],['Inter','Inter,system-ui,sans-serif'],['Georgia','Georgia,serif'],['Courier','"Courier New",monospace'],['Impact','Impact,"Arial Narrow",sans-serif']];
 const GC0={...COL},DD={fh:0,fb:3,rad:'normal',gap:'normal',tint:12,glow:40};
 let D={...DD},EDIT=false;
@@ -329,6 +342,17 @@ function ed(){const e=$('#ed');e.hidden=!EDIT;if(!EDIT)return;
  const col=(k,n)=>`<label>${n}<input type="color" data-c="${k}" value="${cv('--'+k)}"></label>`;
  e.innerHTML=`<label>Heading font<select data-d="fh">${fo('fh')}</select></label><label>Body font<select data-d="fb">${fo('fb')}</select></label>${col('bg','Background')}${col('card','Cards')}${col('fg','Text')}${col('gold','Accent')}<label>Corners<select data-d="rad">${so('rad',[['sharp','Sharp'],['normal','Normal'],['soft','Soft']])}</select></label><label>Spacing<select data-d="gap">${so('gap',[['compact','Compact'],['normal','Normal'],['roomy','Roomy']])}</select></label><label>Tint <input type="range" min="0" max="60" data-r="tint" value="${D.tint}"><output>${D.tint}%</output></label><label>Glow <input type="range" min="0" max="100" data-r="glow" value="${D.glow}"><output>${D.glow}%</output></label><button id="dres">Reset design</button><div class="gcs">${GE.map(g=>`<label>${g}<input type="color" data-gc="${g}" value="${COL[g]}"></label>`).join('')}</div>`}
 try{const j=localStorage.getItem(KEY);if(j)S=JSON.parse(j)}catch(e){}
+let BKREST=0;
+if(!S||!Array.isArray(S.shows)||(S.shows.length===0&&snapRead().some(x=>x.n>0))){
+ const g=snapRead().find(snapOK);
+ if(g){try{const o=JSON.parse(g.b),prev=localStorage.getItem(KEY);
+  S=o.s;BKREST=g.t;
+  if(o.d&&localStorage.getItem('tvwl-design')==null){D={...DD,...o.d};D.c={...(D.c||{})};D.gc={...(D.gc||{})};try{localStorage.setItem('tvwl-design',JSON.stringify(D))}catch(e){}}
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  window.__bkUndo=()=>{try{prev==null?localStorage.removeItem(KEY):localStorage.setItem(KEY,prev)}catch(e){};location.reload()};
+ }catch(e){S=null}
+ }
+}
 if(!S){S={shows:seed(),cs:null};const f=S.shows.find(s=>s.t==='Friends');S.cs=f.id}
 S.shows.forEach(s=>{if(s.g==='Teen'){s.g='Drama';s.sg='Teen'}});
 S.mig=S.mig||[];if(!S.mig.includes('deuce')){if(!S.shows.some(s=>/^the deuce$/i.test(s.t.trim())))S.shows.push({id:'s-deuce',t:'The Deuce',g:'Drama',sg:'',p:'Max',r:'',ep:'',n:'',a:'',st:'watched',c:0,ts:Date.now()});S.mig.push('deuce');try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -353,7 +377,46 @@ S.shows.forEach(s=>{if(typeof s.fv!=='number')s.fv=0;if(typeof s.m!=='number')s.
  ['t','g','sg','p','n','a','ep','st'].forEach(k=>{if(s[k]==null)s[k]=''});});
 try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
 if(dedupe()){S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem('tvwl-dirty','1')}catch(e){}}
-const save=()=>{S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.u=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};try{snapSoon()}catch(e){}};
+const snapSave=(force)=>{try{
+ if(!Array.isArray(S.shows)||!S.shows.length)return;
+ const body=JSON.stringify({s:S,d:D});const list=snapRead().filter(x=>x.n>0);
+ if(!force&&list.length&&list[0].b===body)return;
+ list.unshift({t:Date.now(),n:S.shows.length,b:body});
+ while(list.length>12)list.pop();
+ while(!snapWrite(list)&&list.length>1)list.pop();
+}catch(e){}};
+const snapSoon=()=>{clearTimeout(window.__sn);window.__sn=setTimeout(()=>snapSave(),2500)};
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')snapSave()});
+addEventListener('pagehide',()=>snapSave());
+function banner(msg,undo){
+ const b=document.createElement('div');b.id='bkbar';
+ b.innerHTML=`<span>${esc(msg)}</span>${undo?'<button id="bkundo">Undo</button>':''}<button id="bkok" aria-label="Dismiss">✕</button>`;
+ document.body.appendChild(b);
+ const kill=()=>{try{b.remove()}catch(e){}};
+ b.querySelector('#bkok').onclick=kill;
+ if(undo)b.querySelector('#bkundo').onclick=()=>{kill();undo()};
+ setTimeout(kill,14000);
+}
+function backupsUI(){
+ const ov=$('#ov'),list=snapRead();
+ const row=(x,i)=>{const d=new Date(x.t);return `<div class="bkr"><div><b>${d.toLocaleDateString()} · ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b><span class="meta">${x.n} shows</span></div><button data-bk="${i}">Restore</button></div>`};
+ ov.innerHTML=`<div class="md"><h2>Backups</h2><p class="meta" style="margin:0 0 10px">Saved on this phone automatically whenever your list changes. The newest one is used by itself if the list is ever lost.</p><div class="bkl">${list.length?list.map(row).join(''):'<p class="empty">No backups yet.</p>'}</div><div class="row" style="margin-top:14px"><button id="bkc">Close</button></div></div>`;
+ ov.hidden=false;
+ ov.querySelector('#bkc').onclick=()=>{ov.hidden=true};
+ ov.querySelectorAll('[data-bk]').forEach(btn=>btn.onclick=()=>{
+  const x=list[+btn.dataset.bk];if(!x)return;
+  const d=new Date(x.t).toLocaleString();
+  if(!confirm('Restore the backup from '+d+'? This replaces your current list.'))return;
+  try{const o=JSON.parse(x.b);
+   if(!o.s||!Array.isArray(o.s.shows))throw 0;
+   S=o.s;if(o.d){D={...DD,...o.d};D.c={...(D.c||{})};D.gc={...(D.gc||{})};applyD();saveD()}
+   save();snapSave(true);ov.hidden=true;render();banner('Restored your list from '+d+'.');
+  }catch(e){alert('That backup could not be read.')}
+ });
+}
+snapSave();
+if(BKREST){setTimeout(()=>banner('Your list was restored from a backup taken '+new Date(BKREST).toLocaleString()+'.',window.__bkUndo),900)}
 const by=st=>S.shows.filter(s=>s.st===st&&(!Q||(s.t+' '+s.n+' '+s.g+' '+s.p+' '+s.a).toLowerCase().includes(Q)));
 const card=s=>`<div class="card" data-id="${s.id}" style="--g:${COL[s.g]||'#999'}">${s.r!==''?`<div class="rt">${s.r}</div>`:''}<h3>${esc(s.t)}${s.fv?' <span style="color:#e0526b;font-size:.7em">♥</span>':''}</h3><div class="meta">${esc(s.g)}${s.sg?' › '+esc(s.sg):''}${s.p?' · '+esc(pls(s).join(' / ')):''}${s.ep?' · '+s.ep+' eps':''}</div>${s.n?`<p class="note">${esc(s.n)}</p>`:''}</div>`;
 function grouped(l){if(!l.length)return'';const g={};l.forEach(s=>(pls(s).length?pls(s):['Anywhere']).forEach(p=>(g[p]=g[p]||[]).push(s)));return Object.keys(g).sort((a,b)=>(PL.indexOf(a)+1||99)-(PL.indexOf(b)+1||99)).map(k=>`<h2>${esc(k)}<small>${g[k].length}</small></h2><div class="grid">${g[k].map(card).join('')}</div>`).join('')}
@@ -527,6 +590,7 @@ function importJSON(file){
  fr.readAsText(file);
 }
 $('#ex').onclick=exportJSON;
+$('#bk').onclick=backupsUI;
 $('#im').onclick=()=>$('#imp').click();
 $('#imp').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importJSON(f);e.target.value=''};
 
