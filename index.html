@@ -171,9 +171,24 @@ h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
 #pout img{max-width:100%;border-radius:12px;display:block}
 #pout p{color:var(--mut)}
 @media (max-width:600px){.fg5{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fc .ft b{font-size:11px}.fc .ft i{font-size:10px}}
+
+/* splash screen (once per real load) */
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#9a7424;overflow:hidden;animation:spFade .3s ease-out 1.32s both}
+#splash .sp-halo{position:absolute;width:290px;height:290px;border-radius:50%;background:radial-gradient(circle,rgba(255,246,219,.42) 0%,rgba(255,240,196,.16) 46%,rgba(255,240,196,0) 70%);filter:blur(16px);opacity:0;animation:spHalo 1.6s ease-in-out both}
+#splash .sp-disc{position:relative;width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#ddb96b 0%,#d4af5f 42%,#c9a24e 100%);box-shadow:0 0 0 2px rgba(255,248,226,.60),0 10px 34px rgba(84,60,10,.30),inset 0 -6px 18px rgba(120,88,20,.16);animation:spDisc 1.44s linear both}
+#splash .sp-w{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:68px;line-height:1;color:#0f0e0c;opacity:0;transform:scale(.94);transition:opacity .34s ease-out,transform .34s ease-out;text-shadow:0 1px 0 rgba(255,247,222,.35)}
+#splash .sp-w.on{opacity:1;transform:scale(1)}
+#splash .sp-w i{font-style:normal;display:block;animation:spWOut .14s ease-in .9s both}
+@keyframes spDisc{0%{transform:scale(.5);opacity:0;animation-timing-function:cubic-bezier(.2,.8,.3,1)}16%{transform:scale(1);opacity:1}66%{transform:scale(1);opacity:1;animation-timing-function:cubic-bezier(.45,0,.25,1)}100%{transform:scale(16);opacity:1}}
+@keyframes spHalo{0%{opacity:0;transform:scale(.7)}22%{opacity:1;transform:scale(1)}70%{opacity:.9;transform:scale(1.04)}100%{opacity:0;transform:scale(1.15)}}
+@keyframes spWOut{from{opacity:1}to{opacity:0}}
+@keyframes spFade{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#splash{display:none!important}}
+
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-halo"></div><div class="sp-disc"><span class="sp-w"><i>W</i></span></div></div>
 <div class="w">
 <header>
  <div><h1>The <em>Watchlist</em></h1><div class="sub" id="sub"></div></div>
@@ -582,6 +597,18 @@ document.addEventListener('keydown',e=>{
 });
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 
+
+/* splash: one run per real page load, never on re-render */
+(()=>{
+ const sp=document.getElementById('splash');if(!sp)return;
+ const kill=()=>{if(sp.parentNode)sp.remove()};
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){kill();return}
+ const w=sp.querySelector('.sp-w');let on=false;
+ const show=()=>{if(on)return;on=true;if(w)w.classList.add('on')};
+ if(document.fonts&&document.fonts.load)document.fonts.load('700 68px Cinzel').then(show,show);else show();
+ setTimeout(show,400);
+ setTimeout(kill,1700);
+})();
 </script>
 </body>
 </html>
