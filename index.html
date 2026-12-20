@@ -752,7 +752,7 @@ try{localStorage.setItem('tvwl-v',V)}catch(e){}const tabs=[['tonight','Tonight']
   const l=ac.offsetLeft,r=l+ac.offsetWidth,sl=nv.scrollLeft,cw=nv.clientWidth;
   let to=sl;
   if(r>sl+cw)to=r-cw+10;
-  else if(l<sl)to=Math.max(0,l-10);
+  else if(l<sl)to=0;
   if(to!==sl)nv.scrollTo({left:to,behavior:'smooth'});
  }
  m.classList.toggle('favs',V==='fav');

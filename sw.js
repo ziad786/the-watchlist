@@ -1,5 +1,6 @@
 /* The Watchlist - offline cache
-   v36: a page pan is always settled, so the list can never be left shifted
+   v37: the tab strip shows its first tabs again when the active tab is one of
+   them. v36: a page pan is always settled, so the list can never be left shifted
    sideways, swiping between pages works again, the picture swipe settles itself
    and the tab strip no longer cuts the first tabs off. v33: the cushion is
    topped back up whenever the app comes back to the front.
@@ -8,7 +9,7 @@
    Watched list. v30: back never leaves the app, at any level. v29: pictures are
    picked and saved in one tap. v28: the app opens from the phone's own copy
    first and updates itself in the background. */
-const V = 'watchlist-v36';
+const V = 'watchlist-v37';
 const PAGE = './index.html';
 const SHELL = [
   PAGE,
