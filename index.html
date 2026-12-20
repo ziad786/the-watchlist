@@ -183,6 +183,9 @@ h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
 @keyframes spWOut{from{opacity:1}to{opacity:0}}
 @keyframes spFade{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){#splash{display:none!important}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){opacity:1}
+::view-transition-new(root){will-change:clip-path}
 #bkbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9998;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.28);font-size:13px;line-height:1.35}
 #bkbar span{flex:1}
 #bkbar button{padding:6px 10px;font-size:12px;white-space:nowrap}
@@ -551,7 +554,51 @@ document.addEventListener('change',e=>{if(e.target.id==='so'){SO=e.target.value;
 $('#q').oninput=e=>{Q=e.target.value.trim().toLowerCase();clearTimeout(window.__qt);window.__qt=setTimeout(()=>{if(V!=='tonight')render()},150)};
 $('#add').onclick=()=>openM();
 $('#ov').onclick=e=>{if(e.target.id==='ov')e.target.hidden=true};
-$('#th').onclick=()=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark';try{localStorage.setItem('tvwl-theme',r.dataset.theme)}catch(e){};ed();render()};
+/* Theme wipe: the new theme spreads from the toggle as an ink blob.
+   The view-transition snapshots supply the two renderings; the clip path is
+   an organic outline (noise-perturbed radius + splatter droplets) stepped as
+   keyframes so the browser interpolates it without touching JS each frame. */
+const INK_MS=720;
+const inkRnd=s=>{let x=s>>>0;return()=>(x=(x*1664525+1013904223)>>>0)/4294967296};
+const inkEdge=(()=>{const r=inkRnd(7),F=[2,3,5,8,13,21,34,55,89].map(f=>({f,ph:r()*6.283,amp:Math.pow(f,-.2)})),tot=F.reduce((a,b)=>a+b.amp,0);
+ return(th,dr)=>{let s=0;for(const o of F)s+=Math.sin(th*o.f+o.ph+dr*o.f*.12)*o.amp;s/=tot;return Math.sign(s)*Math.pow(Math.abs(s),.85)}})();
+function inkBlob(cx,cy,R,drift,wob,N){
+ const p=[];
+ for(let i=0;i<N;i++){const th=i/N*6.283185,rr=Math.max(0,R*(1+wob*inkEdge(th,drift)));p.push([cx+Math.cos(th)*rr,cy+Math.sin(th)*rr])}
+ let d='M'+p[0][0].toFixed(1)+' '+p[0][1].toFixed(1);
+ for(let i=0;i<N;i++){const a=p[(i-1+N)%N],b=p[i],c=p[(i+1)%N],e=p[(i+2)%N],k=17.1;
+  d+='C'+(b[0]+(c[0]-a[0])/k).toFixed(1)+' '+(b[1]+(c[1]-a[1])/k).toFixed(1)+' '+(c[0]-(e[0]-b[0])/k).toFixed(1)+' '+(c[1]-(e[1]-b[1])/k).toFixed(1)+' '+c[0].toFixed(1)+' '+c[1].toFixed(1)}
+ return d+'Z';
+}
+function inkDrop(x,y,rx,ry,rot){
+ if(rx<.3||ry<.3)return '';
+ const a=(rot*180/Math.PI).toFixed(0);
+ return 'M'+(x-rx).toFixed(1)+' '+y.toFixed(1)+'a'+rx.toFixed(1)+' '+ry.toFixed(1)+' '+a+' 1 0 '+(2*rx).toFixed(1)+' 0a'+rx.toFixed(1)+' '+ry.toFixed(1)+' '+a+' 1 0 '+(-2*rx).toFixed(1)+' 0Z';
+}
+function inkFrames(ox,oy,R){
+ const dr=inkRnd(99),drops=[],N=240,K=22;
+ for(let i=0;i<12;i++)drops.push({th:dr()*6.283,lead:.04+dr()*.24,size:4+dr()*18,delay:dr()*.5,dur:.28+dr()*.4,skew:.5+dr()*.5,spin:dr()*3.14});
+ const frames=[],r0=18;
+ for(let k=0;k<=K;k++){
+  const p=k/K,e=p*p*(3-2*p),rad=r0+(R-r0)*e;
+  let d=inkBlob(ox,oy,rad,p*1.7,.105+.025*Math.sin(p*Math.PI),N);
+  for(const q of drops){
+   const tt=(p-q.delay)/q.dur,g=tt<=0||tt>=1?0:Math.sin(tt*Math.PI);
+   const a=q.th+.18*Math.sin(p*4.2+q.th*2),dist=rad*(1+q.lead);
+   d+=inkDrop(ox+Math.cos(a)*dist,oy+Math.sin(a)*dist,q.size*g,q.size*q.skew*g,a+q.spin);
+  }
+  frames.push({offset:p,clipPath:'path("'+d+'")'});
+ }
+ return frames;
+}
+$('#th').onclick=e=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches,next=d?'light':'dark';
+ const commit=()=>{r.dataset.theme=next;try{localStorage.setItem('tvwl-theme',next)}catch(x){};ed();render()};
+ const b=e.currentTarget.getBoundingClientRect();
+ if(!document.startViewTransition||b.width===0||matchMedia('(prefers-reduced-motion:reduce)').matches){commit();return}
+ const ox=b.left+b.width/2,oy=b.top+b.height/2,R=Math.hypot(Math.max(ox,innerWidth-ox),Math.max(oy,innerHeight-oy))+24;
+ let vt;try{vt=document.startViewTransition(commit)}catch(x){commit();return}
+ vt.finished.catch(()=>{});
+ vt.ready.then(()=>{document.documentElement.animate(inkFrames(ox,oy,R),{duration:INK_MS,easing:'linear',pseudoElement:'::view-transition-new(root)',fill:'forwards'})}).catch(()=>{});};
 $('#eb').onclick=()=>{EDIT=!EDIT;$('#eb').classList.toggle('pri',EDIT);$('#eb').textContent=EDIT?'Done':'Edit';ed()};
 $('#ed').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.c)D.c[d.c]=t.value;else if(d.gc)D.gc[d.gc]=t.value;
