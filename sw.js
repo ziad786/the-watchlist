@@ -96,7 +96,9 @@ self.addEventListener('fetch', e => {
 
   // Same origin: the app itself.
   if (url.origin === location.origin) {
-    if (req.mode === 'navigate') {
+    const base = new URL(self.registration.scope).pathname;
+    const isShell = url.pathname === base || url.pathname === base + 'index.html';
+    if (req.mode === 'navigate' && isShell) {
       e.respondWith((async () => {
         const hit = await cachedPage();
         if (hit) {
@@ -108,6 +110,11 @@ self.addEventListener('fetch', e => {
         if (net && net.ok) return net;
         return retryPage();
       })());
+      return;
+    }
+    if (req.mode === 'navigate') {
+      // Some other page in the app's folder: always straight from the network.
+      e.respondWith(fetch(req).catch(() => retryPage()));
       return;
     }
     e.respondWith((async () => {

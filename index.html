@@ -573,7 +573,7 @@ async function picsInit(){
    }catch(e){}
    await new Promise(r=>setTimeout(r,120));
   }
- })();
+ })().catch(()=>{});
 }
 const COMFORT=['Friends','Peaky Blinders','The Punisher','Daredevil','The Office','Modern Family','Gilmore Girls'];
 const EPC={"Peaky Blinders":36,"Friends":236,"Supernatural":327,"Snowfall":60,"Arcane":18,"Money Heist":41,"Berlin":16,"The Office":201,"You":50,"Suits":134,"Only Murders in the Building":54,"Modern Family":250,"Vincenzo":20,"Mouse":20,"Succession":39,"Game of Thrones":73,"Stranger Things":42,"The Punisher":26,"Daredevil":39,"Ted Lasso":44,"Brooklyn Nine-Nine":153,"Gilmore Girls":153,"1883":10,"The Sopranos":86,"Schitt's Creek":80,"Black Sails":38,"Vinland Saga":48,"The Leftovers":28,"Community":110,"Banshee":38,"The Bear":47,"Boardwalk Empire":56,"Mad Men":92,"Breaking Bad":62,"The Wire":60,"Lupin":25,"Fleabag":12,"Reacher":32,"Grand Blue":36,"Warrior":30,"Dark":26,"Euphoria":26,"True Detective":30,"Teen Wolf":100,"Death Note":37,"Sherlock":13,"Prison Break":90,"The Devil Judge":16,"The White Lotus":21,"Black Bird":6,"Wednesday":16,"1899":8,"The Queen's Gambit":7,"The Last Kingdom":46,"Vikings":89,"The Witcher":32,"Chernobyl":5,"Da Vinci's Demons":28,"11.22.63":8,"Moon Knight":6,"WandaVision":9,"The Boys":40,"The Sandman":23,"Gossip Girl":121,"How I Met Your Mother":208,"The Day of the Jackal":10,"Narcos":30,"Lucifer":93,"Band of Brothers":10,"Chainsaw Man":12,"The End of the F***ing World":16,"Hawkeye":6,"A Knight of the Seven Kingdoms":6,"Masters of the Air":9,"Wayne":10,"My Name":8,"What If...?":26,"Paranormal":6,"Taboo":8,"Mindhunter":19,"Ted":15,"Avatar: The Last Airbender":61,"The Deuce":25,"Arrested Development":84};
@@ -1123,10 +1123,14 @@ $('#cp').addEventListener('keydown',e=>{
 $('#dapply').onclick=()=>commitD();
 $('#ddisc').onclick=()=>discardD();
 $('#dundo').onclick=()=>undoD();
-applyD();
+/* Startup, in order of importance. The list is drawn first; every optional
+   stage runs on its own, so a failure in one degrades that feature and never
+   leaves a dead page. */
+function safe(name,fn){try{return fn()}catch(e){try{console.warn('Watchlist: '+name+' did not load',e)}catch(x){}}}
+safe('design',applyD);
 render();
-bar();
-picsInit();
+safe('status bar',bar);
+safe('pictures',picsInit);
 /* ---- back button: the system back steps back inside the app ---- */
 /* One sentinel history entry covers "something is open". Back closes the top
    layer; if more layers remain a fresh sentinel is pushed, so each press steps
@@ -1360,6 +1364,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventLi
 
 /* ---- the page is never allowed to sit zoomed in ---- */
 (()=>{
+ try{
  const VPC='width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no';
  const mv=document.querySelector('meta[name="viewport"]');
  let t=0;
@@ -1381,6 +1386,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventLi
  addEventListener('orientationchange',()=>setTimeout(fix,250));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(fix,60)});
  setTimeout(fix,800);
+ }catch(e){}
 })();
 
 /* splash: one run per real page load, never on re-render */
