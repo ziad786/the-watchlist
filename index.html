@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Jost:wght@300;400;500&amp;family=Cinzel:wght@500;700&amp;family=Playfair+Display:wght@500;700&amp;family=Josefin+Sans:wght@300;400&amp;family=Inter:wght@300;400;500&amp;display=swap">
 <style>
-:root{--bg:#f6f1e7;--fg:#1d1b19;--mut:#7a7165;--card:#fffdf8;--line:#e0d6c3;--gold:#9a7424;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0e0c;--fg:#ece5d6;--mut:#988f80;--card:#181613;--line:#2c2820;--gold:#d4af5f;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f0e0c;--fg:#ece5d6;--mut:#988f80;--card:#181613;--line:#2c2820;--gold:#d4af5f;color-scheme:dark}
+:root{--bg:#f6f1e7;--fg:#1d1b19;--mut:#7a7165;--card:#fffdf8;--line:#e0d6c3;--gold:#9a7424;--tbg:#f6f1e7;--tfg:#1d1b19;--tmut:#7a7165;--tcard:#fffdf8;--tline:#e0d6c3;--tgold:#9a7424;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0e0c;--fg:#ece5d6;--mut:#988f80;--card:#181613;--line:#2c2820;--gold:#d4af5f;--tbg:#0f0e0c;--tfg:#ece5d6;--tmut:#988f80;--tcard:#181613;--tline:#2c2820;--tgold:#d4af5f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f0e0c;--fg:#ece5d6;--mut:#988f80;--card:#181613;--line:#2c2820;--gold:#d4af5f;--tbg:#0f0e0c;--tfg:#ece5d6;--tmut:#988f80;--tcard:#181613;--tline:#2c2820;--tgold:#d4af5f;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{overflow-x:hidden;overscroll-behavior-x:none;max-width:100%}
 *{box-sizing:border-box}
@@ -187,6 +187,44 @@ h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
 @keyframes spWOut{from{opacity:1}to{opacity:0}}
 @keyframes spFade{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){#splash{display:none!important}}
+
+/* ---------- design colour picker + apply bar ---------- */
+.cp,#ed,.db{--bg:var(--tbg);--fg:var(--tfg);--mut:var(--tmut);--card:var(--tcard);--line:var(--tline);--gold:var(--tgold)}
+#ed .f{display:flex;flex-direction:column;gap:4px;letter-spacing:.08em;text-transform:uppercase}
+#ed .sw{width:46px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--sw,#ccc);position:relative;min-width:46px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+#ed .sw:hover{border-color:var(--gold)}
+#ed .sw:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#ed #dres{letter-spacing:.1em;text-transform:uppercase;font-size:11px;padding:7px 12px;color:var(--mut)}
+#ed #dres:hover{color:var(--fg)}
+.cp{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5)}
+.cps{width:100%;max-width:520px;max-height:86dvh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 44px rgba(0,0,0,.4);animation:cpUp .22s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cpUp{from{transform:translateY(22px);opacity:.5}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.cps{animation:none}}
+.cph{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.cph h3{flex:1;min-width:0;margin:0;font:600 21px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cph button{padding:8px 16px;font-size:13px;min-height:40px}
+.cpv{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+.cpbig{width:66px;height:46px;border-radius:10px;border:1px solid var(--line);flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.cpmeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.cpmeta b{font:500 15px/1.2 Jost,system-ui,sans-serif;letter-spacing:.06em}
+.cpmeta i{font-style:normal;font-size:10px;line-height:1.35;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.cpmeta i.warn{color:#e0526b}
+.cpmeta em{font-style:normal;font-size:11px;color:var(--mut);letter-spacing:.02em}
+.cpmeta em.warn{color:#e0526b}
+.cpv #cporig{font-size:10px;padding:8px 12px;min-height:40px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex:none}
+.cplab{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:14px 0 7px}
+.cpg{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.cpg button,.cpsh button{height:44px;border-radius:9px;border:1px solid var(--line);padding:0;min-width:0;background:var(--sw,#ccc)}
+.cpg button[aria-pressed="true"],.cpsh button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold)}
+.cphue{position:relative;height:40px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(90deg,#f00 0%,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00 100%);touch-action:none;cursor:pointer}
+.cphue:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.cphue span{position:absolute;top:-4px;bottom:-4px;width:7px;border-radius:5px;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 1px 4px rgba(0,0,0,.45);transform:translateX(-50%);pointer-events:none}
+.cpsh{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.db{position:fixed;left:0;right:0;bottom:0;z-index:43;display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.16)}
+.db .dst{flex:1;min-width:0;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.db button{padding:9px 16px;font-size:13px;min-height:42px}
+body.hasdb .w{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+html.lock{overflow:hidden}
 #ov{z-index:60}
 .qp{position:fixed;inset:0;z-index:44;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(12px,env(safe-area-inset-top,0px)) 16px calc(60px + env(safe-area-inset-bottom,0px))}
 .qph{display:flex;gap:8px;align-items:center;position:sticky;top:calc(-1*max(12px,env(safe-area-inset-top,0px)));background:var(--bg);padding:8px 0 12px;border-bottom:1px solid var(--line);z-index:1}
@@ -233,6 +271,8 @@ h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
 <div id="ov" class="ov" hidden></div>
 <div id="fv" class="fv" hidden></div>
 <div id="qp" class="qp" hidden></div>
+<div id="cp" class="cp" hidden></div>
+<div id="db" class="db" hidden><span class="dst" id="dstate">Preview, not saved</span><button id="dundo" hidden>Undo</button><button id="ddisc" hidden>Discard</button><button id="dapply" class="pri" hidden>Apply</button></div>
 <input id="imp" type="file" accept="application/json,.json" hidden>
 <script>
 const $=s=>document.querySelector(s);
@@ -356,6 +396,23 @@ try{D={...DD,...JSON.parse(localStorage.getItem('tvwl-design')||'{}')}}catch(e){
 D.c={...(D.c||{})};D.gc={...(D.gc||{})};
 const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const saveD=()=>{try{localStorage.setItem('tvwl-design',JSON.stringify(D))}catch(e){}save()};
+/* design draft: D is what you see, BASE is what is saved. Nothing is written until Apply. */
+const cloneD=o=>JSON.parse(JSON.stringify(o));
+const canon=o=>JSON.stringify({fh:o.fh,fb:o.fb,rad:o.rad,gap:o.gap,tint:o.tint,glow:o.glow,c:o.c||{},gc:o.gc||{}});
+let BASE=cloneD(D),UNDO=[];
+try{const u=JSON.parse(localStorage.getItem('tvwl-undo')||'[]');if(Array.isArray(u))UNDO=u.filter(x=>x&&typeof x==='object'&&'fh' in x).slice(-8)}catch(e){}
+const dirty=()=>canon(D)!==canon(BASE);
+const saveU=()=>{try{localStorage.setItem('tvwl-undo',JSON.stringify(UNDO))}catch(e){}};
+function pushU(sn){UNDO.push(sn);if(UNDO.length>8)UNDO.shift();saveU()}
+function bar(){const b=$('#db');if(!b)return;const d=dirty();
+ b.hidden=!(d||(EDIT&&UNDO.length));
+ $('#dstate').textContent=d?'Preview, not saved':'Saved';
+ $('#dapply').hidden=!d;$('#ddisc').hidden=!d;$('#dundo').hidden=d||!UNDO.length;
+ document.body.classList.toggle('hasdb',!b.hidden)}
+function commitD(){if(!dirty())return;pushU(cloneD(BASE));BASE=cloneD(D);saveD();applyD();ed();render()}
+function discardD(){D=cloneD(BASE);applyD();ed();render()}
+function undoD(){if(!UNDO.length)return;D=cloneD(UNDO.pop());saveU();BASE=cloneD(D);saveD();applyD();ed();render()}
+function resetD(){pushU(cloneD(BASE));D={...DD,c:{},gc:{}};BASE=cloneD(D);try{localStorage.removeItem('tvwl-design')}catch(x){}applyD();save();ed();render()}
 function applyD(){const r=document.documentElement.style;
  r.setProperty('--fh',FONTS[D.fh][1]);r.setProperty('--fb',FONTS[D.fb][1]);
  r.setProperty('--rad',{sharp:'0px',normal:'6px',soft:'16px'}[D.rad]);
@@ -363,18 +420,19 @@ function applyD(){const r=document.documentElement.style;
  r.setProperty('--tint',D.tint);r.setProperty('--glow',D.glow);
  ['bg','card','fg','gold'].forEach(k=>D.c[k]?r.setProperty('--'+k,D.c[k]):r.removeProperty('--'+k));
  Object.assign(COL,GC0,D.gc)}
-function ed(){const e=$('#ed');e.hidden=!EDIT;if(!EDIT)return;
+function ed(){const e=$('#ed');e.hidden=!EDIT;bar();if(!EDIT)return;
  const fo=k=>FONTS.map((f,i)=>`<option value="${i}" ${D[k]===i?'selected':''}>${f[0]}</option>`).join('');
  const so=(k,a)=>a.map(([v,n])=>`<option value="${v}" ${D[k]===v?'selected':''}>${n}</option>`).join('');
- const col=(k,n)=>`<label>${n}<input type="color" data-c="${k}" value="${cv('--'+k)}"></label>`;
- e.innerHTML=`<label>Heading font<select data-d="fh">${fo('fh')}</select></label><label>Body font<select data-d="fb">${fo('fb')}</select></label>${col('bg','Background')}${col('card','Cards')}${col('fg','Text')}${col('gold','Accent')}<label>Corners<select data-d="rad">${so('rad',[['sharp','Sharp'],['normal','Normal'],['soft','Soft']])}</select></label><label>Spacing<select data-d="gap">${so('gap',[['compact','Compact'],['normal','Normal'],['roomy','Roomy']])}</select></label><label>Tint <input type="range" min="0" max="60" data-r="tint" value="${D.tint}"><output>${D.tint}%</output></label><label>Glow <input type="range" min="0" max="100" data-r="glow" value="${D.glow}"><output>${D.glow}%</output></label><button id="dres">Reset design</button><div class="gcs">${GE.map(g=>`<label>${g}<input type="color" data-gc="${g}" value="${COL[g]}"></label>`).join('')}</div>`}
+ const sw=(k,n,v)=>`<div class="f"><span>${n}</span><button class="sw" data-c="${k}" data-n="${n}" aria-haspopup="dialog" style="--sw:${v}" aria-label="${n} colour"></button></div>`;
+ e.innerHTML=`<label>Heading font<select data-d="fh">${fo('fh')}</select></label><label>Body font<select data-d="fb">${fo('fb')}</select></label>${sw('bg','Background',D.c.bg||cv('--bg'))}${sw('card','Cards',D.c.card||cv('--card'))}${sw('fg','Text',D.c.fg||cv('--fg'))}${sw('gold','Accent',D.c.gold||cv('--gold'))}<label>Corners<select data-d="rad">${so('rad',[['sharp','Sharp'],['normal','Normal'],['soft','Soft']])}</select></label><label>Spacing<select data-d="gap">${so('gap',[['compact','Compact'],['normal','Normal'],['roomy','Roomy']])}</select></label><label>Tint <input type="range" min="0" max="60" data-r="tint" value="${D.tint}"><output>${D.tint}%</output></label><label>Glow <input type="range" min="0" max="100" data-r="glow" value="${D.glow}"><output>${D.glow}%</output></label><button id="dres">Reset to original</button><div class="gcs">${GE.map(g=>`<div class="f"><span>${g}</span><button class="sw" data-gc="${g}" data-n="${g}" aria-haspopup="dialog" style="--sw:${COL[g]}" aria-label="${g} colour"></button></div>`).join('')}</div>`;
+ syncChips()}
 try{const j=localStorage.getItem(KEY);if(j)S=JSON.parse(j)}catch(e){}
 let BKREST=0;
 if(!S||!Array.isArray(S.shows)||(S.shows.length===0&&!S.cleared&&snapRead().some(x=>x.n>0))){
  const g=snapRead().find(snapOK);
  if(g){try{const o=JSON.parse(g.b),prev=localStorage.getItem(KEY);
   S=o.s;BKREST=g.t;
-  if(o.d&&localStorage.getItem('tvwl-design')==null){D={...DD,...o.d};D.c={...(D.c||{})};D.gc={...(D.gc||{})};try{localStorage.setItem('tvwl-design',JSON.stringify(D))}catch(e){}}
+  if(o.d&&localStorage.getItem('tvwl-design')==null){D={...DD,...o.d};D.c={...(D.c||{})};D.gc={...(D.gc||{})};BASE=cloneD(D);try{localStorage.setItem('tvwl-design',JSON.stringify(D))}catch(e){}}
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   window.__bkUndo=()=>{try{prev==null?localStorage.removeItem(KEY):localStorage.setItem(KEY,prev)}catch(e){};location.reload()};
  }catch(e){S=null}
@@ -663,15 +721,85 @@ $('#th').onclick=e=>{const r=document.documentElement,d=r.dataset.theme?r.datase
  vt.ready.then(()=>{document.documentElement.animate(inkFrames(ox,oy,R),{duration:INK_MS,easing:'linear',pseudoElement:'::view-transition-new(root)',fill:'forwards'})}).catch(()=>{});};
 $('#eb').onclick=()=>{EDIT=!EDIT;$('#eb').classList.toggle('pri',EDIT);$('#eb').textContent=EDIT?'Done':'Edit';ed()};
 $('#ed').addEventListener('input',e=>{const t=e.target,d=t.dataset;
- if(d.c)D.c[d.c]=t.value;else if(d.gc)D.gc[d.gc]=t.value;
- else if(d.r){D[d.r]=+t.value;t.nextElementSibling.textContent=t.value+'%'}
- else if(d.d)D[d.d]=(d.d==='fh'||d.d==='fb')?+t.value:t.value;else return;
- applyD();saveD();if(d.gc)render()});
-$('#ed').addEventListener('click',e=>{if(e.target.id==='dres'){D={...DD,c:{},gc:{}};try{localStorage.removeItem('tvwl-design')}catch(x){}save();applyD();ed();render()}});
-$('#main').addEventListener('input',e=>{const g=e.target.dataset.gc;if(!g)return;D.gc[g]=e.target.value;applyD();saveD()});
+ if(d.r){D[d.r]=+t.value;const o=t.nextElementSibling;if(o)o.textContent=t.value+'%'}
+ else if(d.d){D[d.d]=(d.d==='fh'||d.d==='fb')?+t.value:t.value}
+ else return;
+ applyD();bar()});
+$('#ed').addEventListener('click',e=>{
+ const b=e.target.closest('[data-c],[data-gc]');
+ if(b){openCP(b.dataset.c?'c':'gc',b.dataset.c||b.dataset.gc,b);return}
+ if(e.target.id==='dres')resetD();
+});
 
+
+/* ---------- colour picker sheet ---------- */
+const PAL_N=['#ffffff','#fffdf8','#f6f1e7','#efe8da','#e5dcc9','#d6c9ad','#bfae8e','#9d8f76','#7a7165','#5c554a','#403b33','#2c2820','#181613','#0f0e0c','#000000','#1b2430','#16211a','#201722'];
+const PAL_V=['#c0392b','#e0526b','#d9534f','#e67e22','#e0b43a','#d4af5f','#9a7424','#7ab648','#3fa796','#27ae60','#16a085','#59b8d9','#3b82c4','#5b8def','#8e6bbf','#a35fb0','#d264b0','#a67c52'];
+const SHADES=[92,80,66,52,40,28,16];
+const CPNAME={bg:'Background',card:'Cards',fg:'Text',gold:'Accent'};
+const hex2rgb=h=>{h=String(h||'').trim().replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');if(!/^[0-9a-f]{6}$/i.test(h))return[128,128,128];const n=parseInt(h,16);return[(n>>16)&255,(n>>8)&255,n&255]};
+const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
+ if(d){s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);h*=60}
+ return[h,s*100,l*100]}
+function hsl2hex(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return rgb2hex(f(0)*255,f(8)*255,f(4)*255)}
+const lum=c=>{const q=hex2rgb(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*q[0]+.7152*q[1]+.0722*q[2]};
+const contrast=(a,b)=>{const l1=lum(a),l2=lum(b);return (Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05)};
+const rampS=c=>{const q=hex2rgb(c),c2=(Math.max(q[0],q[1],q[2])-Math.min(q[0],q[1],q[2]))/255*100;return Math.max(8,Math.min(72,c2*2.2))};
+let CP=null,HDRAG=false;
+const cpVal=()=>CP.k==='c'?(D.c[CP.key]||cv('--'+CP.key)):(D.gc[CP.key]||COL[CP.key]);
+const cpDesc=()=>CP.k==='gc'?CP.key+' cards and dots':(CPNAME[CP.key]||CP.key);
+function syncChips(){document.querySelectorAll('#ed .sw').forEach(b=>{const k=b.dataset.c,g=b.dataset.gc;if(!k&&!g)return;const v=k?(D.c[k]||cv('--'+k)):(D.gc[g]||COL[g]);b.style.setProperty('--sw',v);b.setAttribute('aria-label',(b.dataset.n||'Colour')+' '+String(v).toUpperCase())})}
+function cpPaint(){const big=$('#cpbig');if(!big||!CP)return;const v=cpVal();
+ big.style.background=v;$('#cphex').textContent=String(v).toUpperCase();
+ const n=$('#cpnote'),cn=$('#cpcon');n.textContent=cpDesc();
+ let con='',warn=false;
+ if(CP.k==='c'&&(CP.key==='fg'||CP.key==='bg')){const r=contrast(D.c.fg||cv('--fg'),D.c.bg||cv('--bg'));
+  con=r>=4.5?'Text reads well, '+r.toFixed(1)+':1':r>=3?'Text is thin, '+r.toFixed(1)+':1':'Text will be hard to read, '+r.toFixed(1)+':1';warn=r<3}
+ if(cn){cn.textContent=con;cn.className=warn?'warn':''}
+ document.querySelectorAll('#cpg [data-pc]').forEach(b=>b.setAttribute('aria-pressed',String(String(b.dataset.pc).toLowerCase()===String(v).toLowerCase())));
+ const sh=$('#cpsh');if(sh)sh.innerHTML=SHADES.map(L=>{const c=hsl2hex(CP.h,CP.cs,L);return `<button data-sh="${L}" style="--sw:${c}" aria-label="Shade ${L}" aria-pressed="${String(c).toLowerCase()===String(v).toLowerCase()}"></button>`}).join('');
+ const th=document.querySelector('#cphue span');if(th)th.style.left=(CP.h/360*100)+'%';
+ const hb=$('#cphue');if(hb)hb.setAttribute('aria-valuenow',String(Math.round(CP.h)))}
+function cpApply(v,live){if(!CP)return;if(CP.k==='c')D.c[CP.key]=v;else D.gc[CP.key]=v;applyD();if(CP.k==='gc'&&!live)render();syncChips();cpPaint();bar()}
+function openCP(k,key,chip){CP={k,key,el:chip||null};const hsl=rgb2hsl.apply(null,hex2rgb(cpVal()));
+ CP.h=hsl[0];CP.s=hsl[1];CP.l=hsl[2];CP.cs=rampS(cpVal());
+ const pal=(k==='gc'||key==='gold')?PAL_V:PAL_N;
+ $('#cp').innerHTML=`<div class="cps" role="dialog" aria-modal="true" aria-labelledby="cpt">
+  <div class="cph"><h3 id="cpt">${esc(CPNAME[key]||key)}</h3><button id="cpdone" class="pri">Done</button></div>
+  <div class="cpv"><span class="cpbig" id="cpbig"></span><span class="cpmeta"><b id="cphex"></b><i id="cpnote"></i><em id="cpcon"></em></span><button id="cporig">Original</button></div>
+  <div class="cplab">Palette</div><div class="cpg" id="cpg">${pal.map(c=>`<button data-pc="${c}" style="--sw:${c}" aria-label="${c}" aria-pressed="false"></button>`).join('')}</div>
+  <div class="cplab">Hue</div><div class="cphue" id="cphue" role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><span></span></div>
+  <div class="cplab">Shade</div><div class="cpsh" id="cpsh"></div></div>`;
+ $('#cp').hidden=false;document.documentElement.classList.add('lock');cpPaint();
+ const f=$('#cpdone');if(f)f.focus({preventScroll:true})}
+function closeCP(){const el=$('#cp');if(!el||el.hidden)return;el.hidden=true;el.innerHTML='';document.documentElement.classList.remove('lock');
+ const c=CP&&CP.el;CP=null;if(c&&c.focus)c.focus({preventScroll:true})}
+const hueAt=x=>{const h=$('#cphue');if(!h)return 0;const r=h.getBoundingClientRect();return Math.max(0,Math.min(359,Math.round((x-r.left)/Math.max(1,r.width)*360)))};
+function setHue(v,live){if(!CP)return;CP.h=v;if(CP.cs<14)CP.cs=46;cpApply(hsl2hex(CP.h,CP.cs,CP.l),live)}
+$('#cp').addEventListener('click',e=>{
+ if(e.target.id==='cpdone'||(e.target.classList&&e.target.classList.contains('cp'))){closeCP();return}
+ const p=e.target.closest('[data-pc]');if(p&&CP){const c=p.dataset.pc,hsl=rgb2hsl.apply(null,hex2rgb(c));CP.h=hsl[0];CP.s=hsl[1];CP.l=hsl[2];CP.cs=rampS(c);cpApply(c);return}
+ const sd=e.target.closest('[data-sh]');if(sd&&CP){CP.l=+sd.dataset.sh;cpApply(hsl2hex(CP.h,CP.cs,CP.l));return}
+ if(e.target.id==='cporig'&&CP){if(CP.k==='c')delete D.c[CP.key];else delete D.gc[CP.key];applyD();if(CP.k==='gc')render();syncChips();cpPaint();bar()}
+});
+$('#cp').addEventListener('pointerdown',e=>{const h=e.target.closest('#cphue');if(!h||!CP)return;HDRAG=true;try{h.setPointerCapture(e.pointerId)}catch(x){}setHue(hueAt(e.clientX),true)});
+$('#cp').addEventListener('pointermove',e=>{if(!HDRAG)return;setHue(hueAt(e.clientX),true)});
+$('#cp').addEventListener('pointerup',()=>{if(!HDRAG)return;HDRAG=false;if(CP&&CP.k==='gc')render();bar()});
+$('#cp').addEventListener('pointercancel',()=>{HDRAG=false});
+$('#cp').addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeCP();return}
+ if(e.target.id==='cphue'&&CP){const k=e.key;
+  if(k==='ArrowLeft'||k==='ArrowRight'||k==='Home'||k==='End'){e.preventDefault();e.stopPropagation();setHue(k==='Home'?0:k==='End'?359:((CP.h+(k==='ArrowRight'?6:-6))+360)%360,false);return}}
+ if(e.key==='Tab'){const f=[...$('#cp').querySelectorAll('button,[tabindex="0"]')].filter(x=>!x.hidden&&x.offsetParent!==null);if(!f.length)return;const i=f.indexOf(document.activeElement);
+  if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}
+});
+$('#dapply').onclick=()=>commitD();
+$('#ddisc').onclick=()=>discardD();
+$('#dundo').onclick=()=>undoD();
 applyD();
 render();
+bar();
 /* back button / gesture closes the window instead of leaving the page */
 const ovEl=$('#ov');
 new MutationObserver(()=>{if(ovEl.hidden&&location.hash==='#details'){try{history.back()}catch(e){}}}).observe(ovEl,{attributes:true,attributeFilter:['hidden']});
@@ -707,7 +835,7 @@ function importJSON(file){
   if(!shows.length){alert('No shows found in that file.');return}
   if(!confirm('Import '+shows.length+' shows? This replaces the list you have now.'))return;
   S={shows:shows,cs:(j&&shows.some(s=>s.id===j.comfort))?j.comfort:((shows.find(s=>s.c)||{}).id||null),del:{},mig:S.mig||[],u:Date.now()};
-  if(j&&j.design&&typeof j.design==='object'){D={...DD,...j.design};D.c={...(D.c||{})};D.gc={...(D.gc||{})};applyD();saveD()}
+  if(j&&j.design&&typeof j.design==='object'){D={...DD,...j.design};D.c={...(D.c||{})};D.gc={...(D.gc||{})};BASE=cloneD(D);applyD();saveD();bar()}
   if(j&&j.pics&&typeof j.pics==='object')Object.keys(j.pics).forEach(k=>{const u=j.pics[k];if(typeof u==='string'&&u.indexOf('data:image/')===0&&shows.some(s=>s.id===k))setPic(k,u)});
   save();render();
  };
@@ -720,7 +848,7 @@ $('#imp').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importJSON
 
 /* pager: the page follows the finger, then snaps */
 const PAGES=['tonight','fav',...STK];
-const OFF='#nav,#ov,#fv,#qp,#ed,input,select,textarea,button,.chips,canvas,.ov,.fv,.qp,.leg';
+const OFF='#nav,#ov,#fv,#qp,#cp,#ed,.db,input,select,textarea,button,.chips,canvas,.ov,.fv,.qp,.leg';
 let px0=0,py0=0,pd=0,pt0=0,pLive=false,pLock=0,pSuppress=0;
 const mn2=$('#main');
 function pSet(t,anim){
@@ -777,7 +905,7 @@ document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
  const el=e.target,tag=(el.tagName||'').toLowerCase();
  if(tag==='input'||tag==='select'||tag==='textarea'||el.isContentEditable)return;
- if(!$('#ov').hidden||!$('#fv').hidden||!$('#qp').hidden)return;
+ if(!$('#ov').hidden||!$('#fv').hidden||!$('#qp').hidden||!$('#cp').hidden)return;
  if(e.key==='ArrowRight'){goPage(1);e.preventDefault()}
  else if(e.key==='ArrowLeft'){goPage(-1);e.preventDefault()}
 });
