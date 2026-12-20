@@ -1,5 +1,5 @@
 /* The Watchlist - offline cache */
-const V = 'watchlist-v24';
+const V = 'watchlist-v25';
 const SHELL = [
   './',
   './index.html',
@@ -40,7 +40,9 @@ self.addEventListener('fetch', e => {
     if (req.mode === 'navigate') {
       e.respondWith((async () => {
         try {
-          const net = await fetch(req);
+          // Revalidate the page on every open: GitHub Pages caches HTML for ten
+          // minutes, which otherwise serves a just-deployed build as the old one.
+          const net = await fetch(new Request(req.url, { cache: 'reload', credentials: 'same-origin' }));
           const c = await caches.open(V);
           c.put('./index.html', net.clone());
           return net;
