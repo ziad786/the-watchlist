@@ -274,6 +274,13 @@ html.lock{overflow:hidden}
 .pvbtns button.alt{background:transparent;border:1px solid rgba(212,175,95,.55);color:#e6d4a8}
 .pvbtns button.alt:active{background:rgba(212,175,95,.14)}
 .pvb img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.pvb img{position:relative;z-index:1}
+/* a bundled poster is small, so it is framed like a print instead of blown up */
+.pvmat{position:relative;z-index:1;padding:13px;border-radius:20px;border:1px solid rgba(212,175,95,.3);background:linear-gradient(165deg,rgba(40,34,26,.95),rgba(13,12,10,.97));box-shadow:0 24px 60px rgba(0,0,0,.66),inset 0 0 0 1px rgba(244,233,216,.05)}
+.pvmat img{border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+.pvph{position:relative;z-index:1;width:min(64vw,232px);aspect-ratio:150/168;border-radius:16px;border:1px solid rgba(212,175,95,.34);background:linear-gradient(160deg,rgba(212,175,95,.17),rgba(21,18,14,.92) 58%,rgba(10,9,8,.97));box-shadow:0 20px 56px rgba(0,0,0,.62),inset 0 0 0 1px rgba(244,233,216,.05);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:16px;text-align:center}
+.pvph .mono{font:600 46px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.03em;color:#e6d4a8}
+.pvph .phn{font-size:9.5px;line-height:1.4;letter-spacing:.16em;text-transform:uppercase;color:#9c917f}
 .pvdots{display:flex;gap:7px;justify-content:center;margin:14px 0 0}
 .pvdots i{width:6px;height:6px;border-radius:50%;background:rgba(244,233,216,.24);transition:background .2s,transform .2s}
 .pvdots i.on{background:#d4af5f;transform:scale(1.2)}
@@ -448,21 +455,34 @@ async function setPic(id,rec){
 }
 const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 async function picsInit(){
+ /* Photos live in the phone's IndexedDB. Ask the phone not to throw them away
+    when space runs short, then adopt anything the old build left in localStorage.
+    A legacy copy is only deleted once the new one is confirmed stored. */
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
  try{
   const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('tvwl-pic:')===0)ks.push(k)}
   for(const k of ks){
    const id=k.slice(9),u=localStorage.getItem(k);
-   if(u&&u.indexOf('data:image/')===0&&!PICS.has(id)){
-    try{const b=await (await fetch(u)).blob();const rec={b:b,w:0,h:0,t:b.type||'image/jpeg'};picHold(id,rec);await idbPut(id,rec)}catch(e){}
-   }
-   try{localStorage.removeItem(k)}catch(e){}
+   if(!id||!(u&&u.indexOf('data:image/')===0)){try{localStorage.removeItem(k)}catch(e){}continue}
+   if(PICS.has(id)&&PICS.get(id).b){try{localStorage.removeItem(k)}catch(e){}continue}
+   let ok=false;
+   try{
+    const b=await (await fetch(u)).blob();
+    const rec={b:b,w:0,h:0,t:b.type||'image/jpeg'};
+    picHold(id,rec);
+    try{await idbPut(id,rec);ok=true}catch(e){try{await idbPut(id,rec);ok=true}catch(x){}}
+   }catch(e){}
+   if(ok)try{localStorage.removeItem(k)}catch(e){}
   }
  }catch(e){}
  try{
   const keys=await idbDo('readonly',st=>st.getAllKeys());
   const vals=await idbDo('readonly',st=>st.getAll());
   if(Array.isArray(keys))keys.forEach((k,i)=>{const v=vals&&vals[i];if(v&&v.b)picHold(k,v)});
- }catch(e){}
+ }catch(e){
+  /* the bulk read failed: ask for each show's picture one at a time */
+  try{for(const sh of S.shows){if(PICS.has(sh.id))continue;try{const v=await idbDo('readonly',st=>st.get(sh.id));if(v&&v.b)picHold(sh.id,v)}catch(x){}}}catch(x){}
+ }
  if(PICS.size&&$('#ov').hidden&&$('#qp').hidden)render();
 }
 const COMFORT=['Friends','Peaky Blinders','The Punisher','Daredevil','The Office','Modern Family','Gilmore Girls'];
@@ -701,11 +721,11 @@ function qEdit(id,qi){
  paint();
 }
 function openM(id){
- OVSTALE='';
+ OVSTALE='';OVID=id||'';
  const s=id?S.shows.find(x=>x.id===id):{t:'',g:'Drama',p:'Netflix',r:'',ep:'',n:'',a:'',c:0,st:SN[V]?V:'towatch'};
  const o=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
  const ov=$('#ov');ov.hidden=false;
- ov.innerHTML=`<div class="md"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2 style="flex:1;min-width:0">${id?'Show details':'Add a show'}</h2>${id&&hasPhoto(s)?'<button type="button" id="f_pic" style="padding:8px 13px;font-size:12px;min-height:40px;white-space:nowrap">Picture</button>':''}<button type="button" id="cx2" style="padding:2px 10px">✕</button></div>
+ ov.innerHTML=`<div class="md"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2 style="flex:1;min-width:0">${id?'Show details':'Add a show'}</h2>${id?'<button type="button" id="f_pic" style="padding:8px 13px;font-size:12px;min-height:40px;white-space:nowrap">Picture</button>':''}<button type="button" id="cx2" style="padding:2px 10px">✕</button></div>
  <label>Title</label><input id="f_t" value="${esc(s.t)}">
  <div class="two"><div><label>List</label><select id="f_st">${ST.map(([k,n])=>`<option value="${k}" ${k===s.st?'selected':''}>${n}</option>`).join('')}</select></div><div></div></div><label>Platforms (tap one or more)</label><div class="chips" id="f_p" style="margin:4px 0 0">${PL.map(p=>`<button type="button" class="chip pc ${pls(s).includes(p)?'on':''}" data-pp="${p}">${p}</button>`).join('')}</div>
  <div class="two"><div><label>Genre</label><select id="f_g">${o(GE,s.g)}</select></div><div><label>My rating /10</label><input id="f_r" type="number" min="0" max="10" step="0.5" value="${s.r}"></div></div>
@@ -757,23 +777,32 @@ function openM(id){
  if(id)$('#dl').onclick=()=>{S.del=S.del||{};S.del[id]=Date.now();S.shows=S.shows.filter(x=>x.id!==id);if(S.cs===id)S.cs=null;setPic(id,null);if(!S.shows.length)S.cleared=1;PVB='';save();ov.hidden=true;render()};
 }
 /* ---- picture first, details second ---- */
-let PVB='',PVID='',OVSTALE='';
+let PVB='',PVID='',OVSTALE='',OVID='';
 function pvMeta(s){return [s.g+(s.sg?' \u203a '+s.sg:''),pls(s).join(' / '),s.ep?s.ep+' eps':''].filter(Boolean).join(' \u00b7 ')}
 function openPic(id){
  const s=S.shows.find(x=>x.id===id);if(!s)return;
- const p=$('#pv'),u=pic(s);
+ const p=$('#pv'),u=pic(s),own=hasPhoto(s);
  PVID=id;if(OVSTALE&&OVSTALE!==id)OVSTALE='';
  p.style.transform='';p.style.zIndex='';
  p.hidden=false;p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
+ /* every show opens on its picture: his own photo, else the bundled poster at
+    its own size (never blown up), else a placeholder that says so. */
+ const mono=((s.t||'?').trim().split(/\s+/).slice(0,2).map(w=>w.charAt(0)).join('')||'?').toUpperCase();
+ const picEl='<img id="pvimg" src="'+u+'" alt="'+esc(s.t)+'" decoding="async" draggable="false">';
+ const stage=!u?'<div class="pvph"><div class="mono">'+esc(mono)+'</div><div class="phn">No picture yet</div></div>'
+  :(own?picEl:'<div class="pvmat">'+picEl+'</div>');
  p.innerHTML='<div class="pvt"><button type="button" class="pvx" id="pvx" aria-label="Close">\u2715</button></div>'+
-  '<div class="pvb" id="pvb" role="button" tabindex="0" aria-label="Show the details for '+esc(s.t)+'">'+
-  (u?'<img id="pvimg" src="'+u+'" alt="'+esc(s.t)+'" decoding="async" draggable="false">':'')+'</div>'+
+  '<div class="pvb" id="pvb" role="button" tabindex="0" aria-label="Show the details for '+esc(s.t)+'">'+stage+'</div>'+
   '<div class="pvi"><b>'+esc(s.t)+'</b><div class="pvm">'+esc(pvMeta(s))+'</div>'+
   (s.fv?'<div class="pvh">'+'\u2665'.repeat(s.fv)+'</div>':'')+
   (s.r!==''&&s.r!=null?'<div class="pvr">My rating '+s.r+'/10</div>':'')+
   '<div class="pvdots" aria-hidden="true"><i class="on"></i><i></i></div>'+
   '<div class="pvbtns"><button type="button" id="pvdet">Details</button><button type="button" id="pvq" class="alt">Quotes</button></div>'+
-  '<div class="pvchg"><button type="button" id="pvchg">\u270e Change or remove picture</button></div></div>';
+  '<div class="pvchg"><button type="button" id="pvchg">'+(own?'Change or remove picture':'Add a picture')+'</button></div></div>';
+ /* a stored photo that the first read missed still reaches the page */
+ if(!own)idbDo('readonly',st=>st.get(id)).then(rec=>{
+  if(rec&&rec.b&&PVID===id&&!p.hidden&&!SWP&&!hasPhoto(s)){picHold(id,rec);openPic(id)}
+ }).catch(()=>{});
  const go=()=>{PVB=id;p.hidden=true;openM(id)};
  const chg=()=>{PVB=id;p.hidden=true;openM(id);setTimeout(()=>{const b=$('#f_pb');if(b){try{b.scrollIntoView({block:'center'})}catch(e){}b.focus()}},80)};
  $('#pvx').onclick=()=>{PVB='';PVID='';p.hidden=true};
@@ -796,7 +825,7 @@ function swStart(e){
  if(t.closest('input,textarea,select,.chips,.hrt,#cp,#db,#bkbar,#f_pf,.pvchg'))return;
  const pv=$('#pv'),ov=$('#ov');let from='',id='';
  if(!pv.hidden&&ov.hidden){from='pv';id=PVID}
- else if(!ov.hidden&&pv.hidden&&PVB){from='ov';id=PVB}
+ else if(!ov.hidden&&pv.hidden&&(PVB||OVID)){from='ov';id=PVB||OVID}
  if(!from||!id||!S.shows.some(x=>x.id===id))return;
  swReset();
  SWP={from:from,id:id,x:e.clientX,y:e.clientY,dx:0,lock:false,W:Math.max(240,innerWidth||390)};
@@ -854,7 +883,7 @@ addEventListener('pointerup',swEnd);
 addEventListener('pointercancel',()=>{if(SWP)SWP.dx=0;swEnd()});
 addEventListener('touchmove',e=>{if(SWP&&SWP.lock&&e.cancelable)e.preventDefault()},{passive:false});
 addEventListener('click',e=>{if(SWCLICK){e.preventDefault();e.stopPropagation();SWCLICK=false}},true);
-function openShow(id){const s=S.shows.find(x=>x.id===id);if(!s)return;if(hasPhoto(s))openPic(id);else openM(id)}
+function openShow(id){const s=S.shows.find(x=>x.id===id);if(!s)return;openPic(id)}
 /* events */
 document.addEventListener('click',e=>{
  const t=e.target,c=t.closest('[data-v],[data-gf],[data-tp],[data-start],.card,#shuf,[data-addw],[data-fv],#mkp');if(!c)return;
