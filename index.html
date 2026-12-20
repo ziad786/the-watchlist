@@ -195,6 +195,11 @@ h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
 .qi .qm{display:block;font:700 30px/0.55 "Cormorant Garamond",Georgia,serif;color:var(--gold);margin:8px 0 0}
 .qi .qs{margin-top:9px;font-size:11px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
 .qempty{color:var(--mut);text-align:center;padding:44px 16px;font-family:"Cormorant Garamond",Georgia,serif;font-size:18px;font-style:italic;line-height:1.7}
+.hrt{display:flex;gap:2px;margin:2px 0 0;flex:1 0 100%;width:100%}
+.hrt .hb{background:transparent;border:0;padding:0;min-width:46px;min-height:46px;display:grid;place-items:center;font-size:25px;line-height:1;color:var(--mut);transition:color .15s,transform .12s;border-radius:8px}
+.hrt .hb.on{color:#e0526b}
+.hrt .hb:active{transform:scale(.9)}
+.hrt .hb:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .qta{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font:inherit;color:inherit;min-height:104px;resize:vertical}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-old(root){opacity:1}
@@ -555,14 +560,17 @@ function openM(id){
  <div class="two"><div><label>Genre</label><select id="f_g">${o(GE,s.g)}</select></div><div><label>My rating /10</label><input id="f_r" type="number" min="0" max="10" step="0.5" value="${s.r}"></div></div>
  <div class="two"><div><label>Total episodes</label><input id="f_ep" type="number" min="0" value="${s.ep}"></div><div id="f_sgw"><label>Sub-genre</label><select id="f_sg"><option value="">None</option><option ${s.sg==='Teen'?'selected':''}>Teen</option></select></div></div>
  <label>One-line context note</label><input id="f_n" maxlength="40" placeholder="dark, slow burn" value="${esc(s.n)}">
- ${id?'<div class="row" style="margin:8px 0 4px"><button type="button" id="f_qb">Quotes &amp; notes'+(qList(s).length?' · '+qList(s).length:'')+' ›</button></div>':''}
- <label>Favourite (hearts)</label><select id="f_fv">${[0,1,2,3,4].map(n=>`<option value="${n}" ${(s.fv||0)===n?'selected':''}>${n?'♥'.repeat(n):'Not a favourite'}</option>`).join('')}</select>
+ ${id?'<div class="row" style="margin:8px 0 4px;flex:1 0 100%"><button type="button" id="f_qb">Quotes &amp; notes'+(qList(s).length?' · '+qList(s).length:'')+' ›</button></div>':''}
+ <label id="f_fvl">Favourite</label><div class="hrt" id="f_fv" role="group" aria-labelledby="f_fvl">${[1,2,3,4].map(n=>`<button type="button" class="hb${(s.fv||0)>=n?' on':''}" data-hv="${n}" aria-pressed="${(s.fv||0)===n}" aria-label="${n} heart${n>1?'s':''}"><span aria-hidden="true">${(s.fv||0)>=n?'♥':'♡'}</span></button>`).join('')}</div>
  <label>Poster picture</label><div class="row" style="margin-top:2px;gap:8px"><img id="f_pv" alt="" ${pic(s)?`src="${pic(s)}"`:''} style="width:44px;height:66px;object-fit:cover;border-radius:4px;${pic(s)?'':'display:none'}"><button type="button" id="f_pb">Choose picture</button><button type="button" id="f_pr">Remove</button></div><input type="file" id="f_pf" accept="image/*" hidden>
  <label>Actors (comma separated, powers the map)</label><input id="f_a" value="${esc(s.a)}">
  <label class="ck"><input id="f_c" type="checkbox" ${s.c?'checked':''}> Comfort show (can sit in the fallback slot)</label>
  <div class="row" style="margin-top:16px"><button class="pri" id="sv">Save</button><button id="cx">Cancel</button>${id?'<button id="dl" style="margin-left:auto">Delete</button>':''}</div></div>`;
  $('#cx').onclick=$('#cx2').onclick=()=>ov.hidden=true;
  ov.querySelectorAll('.pc').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
+ let FV=Math.min(4,Math.max(0,+s.fv||0));
+ const paintFv=()=>{ov.querySelectorAll('#f_fv .hb').forEach(b=>{const n=+b.dataset.hv,on=n<=FV;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(n===FV));b.firstChild.textContent=on?'♥':'♡'})};
+ ov.querySelectorAll('#f_fv .hb').forEach(b=>b.onclick=()=>{const n=+b.dataset.hv;FV=(FV===n)?0:n;paintFv()});
  const tg=()=>$('#f_sgw').hidden=$('#f_g').value!=='Drama';tg();$('#f_g').onchange=tg;
  let pend;
  $('#f_pb').onclick=()=>$('#f_pf').click();
@@ -571,7 +579,7 @@ function openM(id){
  $('#sv').onclick=()=>{
   const t=$('#f_t').value.trim();if(!t){$('#f_t').focus();return}
   const r=$('#f_r').value,e=$('#f_ep').value;
-  const d={t,st:$('#f_st').value,p:[...document.querySelectorAll('#f_p .on')].map(b=>b.dataset.pp).join(', '),g:$('#f_g').value,sg:$('#f_g').value==='Drama'?$('#f_sg').value:'',r:r===''?'':Math.min(10,Math.max(0,+r)),ep:e===''?'':+e,n:$('#f_n').value.trim(),a:$('#f_a').value.trim(),c:$('#f_c').checked?1:0,fv:+$('#f_fv').value,m:Date.now()};
+  const d={t,st:$('#f_st').value,p:[...document.querySelectorAll('#f_p .on')].map(b=>b.dataset.pp).join(', '),g:$('#f_g').value,sg:$('#f_g').value==='Drama'?$('#f_sg').value:'',r:r===''?'':Math.min(10,Math.max(0,+r)),ep:e===''?'':+e,n:$('#f_n').value.trim(),a:$('#f_a').value.trim(),c:$('#f_c').checked?1:0,fv:FV,m:Date.now()};
   let sid=id;
   if(!sid){const ex=S.shows.find(x=>(x.t||'').trim().toLowerCase()===t.toLowerCase());
    if(ex){if(!confirm('"'+t+'" is already on your list under '+(SN[ex.st]||'another list')+'. Update that one instead of adding a second copy?'))return;sid=ex.id}}
