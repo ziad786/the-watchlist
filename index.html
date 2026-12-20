@@ -44,14 +44,22 @@
  },4500);
 })();
 
-/* Back never leaves the app. The spare history entry goes on before anything
-   else runs, and a bare listener keeps putting it back, so even a startup that
-   dies before the app's own handler exists still leaves back inside the app.
-   The app's handler takes over as soon as it is installed. */
+/* Back never leaves the app. The app keeps its own history entries above the
+   page it was opened on, so a press of back always lands on one of them and
+   never on the entry the app was opened on - that entry is the one Chrome reads
+   as "leave the app", and landing on it closes the installed app. One entry is
+   laid down here before anything else runs, and a bare listener keeps it there,
+   so even a startup that dies before the app's own handler exists still leaves
+   back inside the app. The app's handler takes over as soon as it is installed
+   and tops the cushion up to two. */
 (function(){
- function keep(){try{if(!(history.state&&history.state.wl))history.pushState({wl:1},'')}catch(e){}}
- keep();
- addEventListener('popstate',function(){if(!window.__wlBack)keep()});
+ function push(){
+  try{history.pushState({wl:1},'');if(history.state&&history.state.wl)return true}catch(e){}
+  try{history.pushState({wl:1},'',location.href);return !!(history.state&&history.state.wl)}catch(e){}
+  return false;
+ }
+ push();
+ addEventListener('popstate',function(){if(!window.__wlBack)push()});
 })();
 </script>
 <meta name="mobile-web-app-capable" content="yes">
@@ -1110,7 +1118,7 @@ $('#th').onclick=e=>{const r=document.documentElement,d=r.dataset.theme?r.datase
  let vt;try{vt=document.startViewTransition(commit)}catch(x){commit();return}
  vt.finished.catch(()=>{});
  vt.ready.then(()=>{document.documentElement.animate(inkFrames(ox,oy,R),{duration:INK_MS,easing:'linear',pseudoElement:'::view-transition-new(root)',fill:'forwards'})}).catch(()=>{});};
-function setEdit(on){EDIT=!!on;$('#eb').classList.toggle('pri',EDIT);$('#eb').textContent=EDIT?'Done':'Edit';ed();sync()}
+function setEdit(on){EDIT=!!on;$('#eb').classList.toggle('pri',EDIT);$('#eb').textContent=EDIT?'Done':'Edit';ed()}
 $('#eb').onclick=()=>setEdit(!EDIT);
 $('#ed').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.r){D[d.r]=+t.value;const o=t.nextElementSibling;if(o)o.textContent=t.value+'%'}
@@ -1199,14 +1207,22 @@ render();
 safe('status bar',bar);
 safe('pictures',picsInit);
 /* ---- back button: the system back steps back inside the app, never out ---- */
-/* One spare history entry always sits above the page the app was opened on, so
-   a press of back always has somewhere to go inside the app. Every press is
-   used up: it closes the top layer when something is open; with nothing open it
-   goes home to the Watched list, and at the Watched list it does nothing and
-   the spare entry goes straight back on. Back can never leave the app, at any
-   level. Closing a layer with a button no longer touches history at all, so no
-   press can ever be swallowed. */
-let HSYNC=0,HPO=false;
+/* The app keeps TWO of its own history entries above the page it was opened on.
+   That is the whole trick, and the number matters: a press of back lands on the
+   entry just below the app's own entry, so with a single spare the press lands
+   on the entry the app was opened on - and Chrome closes an installed app when
+   a back press lands there. Two spares mean the press always lands on one of
+   the app's own entries, which Chrome has no opinion about, and the app handles
+   it. The handler tops the cushion back up first thing, before it does anything
+   else, so any number of presses in a row - and any failure further down - still
+   leaves the app open. Closing a layer with a button never touches history, so
+   no press can be swallowed and nothing is ever skipped. */
+function armOne(){
+ try{history.pushState({wl:1,v:V},'');if(history.state&&history.state.wl)return true}catch(e){}
+ try{history.pushState({wl:1,v:V},'',location.href);return !!(history.state&&history.state.wl)}catch(e){}
+ return false;
+}
+function arm(n){for(let i=0;i<n;i++){if(!armOne())break}}
 function layers(){const a=[];
  if(!$('#pv').hidden)a.push('pv');
  if(!$('#cp').hidden)a.push('cp');
@@ -1215,21 +1231,10 @@ function layers(){const a=[];
  if(!$('#qp').hidden)a.push('qp');
  if(EDIT)a.push('edit');
  return a}
-/* exactly one spare entry sits above the app's own entry */
-function guard(){
- try{
-  const st=history.state||{};
-  if(st.wl&&history.length>1){if(st.v!==V){st.v=V;history.replaceState(st,'')}return}
-  history.pushState({wl:1,v:V},'');
- }catch(e){}
-}
-function sync(){clearTimeout(HSYNC);HSYNC=setTimeout(()=>{if(!HPO)guard()},0)}
-/* Switching tab or page keeps the entry the app is on; it never adds one. */
-function pagePush(){try{history.replaceState(Object.assign({},history.state||{},{v:V}),'')}catch(e){}}
 function hClose(tag){
  if(tag==='cp')cpClose0();
  else if(tag==='fv'){const e=$('#fv');if(e){e.hidden=true;e.innerHTML=''}}
- else if(tag==='qp'){const p=$('#qp');if(p)p.hidden=true;HPO=false;qBack()}
+ else if(tag==='qp'){const p=$('#qp');if(p)p.hidden=true;qBack()}
  else if(tag==='pv'){const e=$('#pv');if(e)e.hidden=true;PVB=''}
  else if(tag==='ov'){const e=$('#ov');if(e)e.hidden=true;if(PVB){const b=PVB;PVB='';if(S.shows.some(x=>x.id===b))openPic(b)}}
  else if(tag==='edit')setEdit(false);
@@ -1247,23 +1252,18 @@ function goHome(){
  try{pagePush()}catch(e){}
 }
 addEventListener('popstate',()=>{
- /* something is open: the press closes the top layer, then the spare goes back on */
- if(HPO){guard();return}
+ /* the cushion is topped back up before anything else, so the next press -
+    and the one after that - always has somewhere safe to land */
+ arm(1);
  const L=layers();
- if(L.length){HPO=true;try{hClose(L[0])}catch(e){}
-  setTimeout(()=>{HPO=false;guard()},0);return}
- /* nothing open: back goes home to the Watched list. At the Watched list the
-    press is used up here and the app stays exactly as it is. */
- if(V!=='watched'){try{goHome()}catch(e){V='watched';try{render()}catch(x){}}}
- guard();
+ if(L.length){try{hClose(L[0])}catch(e){}return}
+ if(V!=='watched'){try{goHome()}catch(e){V='watched';try{localStorage.setItem('tvwl-v',V)}catch(x){};try{render()}catch(x){}}}
 });
-addEventListener('pageshow',()=>guard());
+addEventListener('pageshow',e=>{if(e&&e.persisted)arm(2)});
 window.__wlBack=1;
-guard();
-function watchLayer(sel){const el=$(sel);if(!el)return;
- new MutationObserver(()=>{if(!HPO)sync()}).observe(el,{attributes:true,attributeFilter:['hidden']});
-}
-watchLayer('#cp');watchLayer('#ov');watchLayer('#pv');watchLayer('#fv');watchLayer('#qp');
+/* one entry was laid down by the early guard; a second makes the cushion two.
+   If that early push did not take, lay both down now. */
+try{arm((history.state&&history.state.wl)?1:2)}catch(e){arm(2)}
 const fvEl=$('#fv');
 fvEl.onclick=e=>{const b=e.target.closest('[data-edfv]');fvEl.hidden=true;fvEl.innerHTML='';if(b){const i=b.dataset.edfv;setTimeout(()=>openM(i),380)}};
 try{history.replaceState(Object.assign({},history.state||{},{v:V}),'')}catch(e){}
