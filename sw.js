@@ -1,5 +1,5 @@
 /* The Watchlist - offline cache */
-const V = 'watchlist-v19';
+const V = 'watchlist-v20';
 const SHELL = [
   './',
   './index.html',
