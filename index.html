@@ -1260,6 +1260,10 @@ addEventListener('popstate',()=>{
  if(V!=='watched'){try{goHome()}catch(e){V='watched';try{localStorage.setItem('tvwl-v',V)}catch(x){};try{render()}catch(x){}}}
 });
 addEventListener('pageshow',e=>{if(e&&e.persisted)arm(2)});
+/* If anything ever eats one of the cushion entries - a dropped entry, a doubled
+   press from the system's back gesture - coming back to the app puts it back,
+   so the cushion is never left at a single entry. */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')arm(1)});
 window.__wlBack=1;
 /* one entry was laid down by the early guard; a second makes the cushion two.
    If that early push did not take, lay both down now. */

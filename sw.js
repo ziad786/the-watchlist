@@ -1,10 +1,11 @@
 /* The Watchlist - offline cache
+   v33: the cushion is topped back up whenever the app comes back to the front.
    v32: back keeps two entries above the app, so a press can never land on the
    entry the app was opened on. v31: back with nothing open goes home to the
    Watched list. v30: back never leaves the app, at any level. v29: pictures are
    picked and saved in one tap. v28: the app opens from the phone's own copy
    first and updates itself in the background. */
-const V = 'watchlist-v32';
+const V = 'watchlist-v33';
 const PAGE = './index.html';
 const SHELL = [
   PAGE,
