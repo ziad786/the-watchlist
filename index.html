@@ -753,7 +753,9 @@ try{localStorage.setItem('tvwl-v',V)}catch(e){}const tabs=[['tonight','Tonight']
   let to=sl;
   if(r>sl+cw)to=r-cw+10;
   else if(l<sl)to=0;
-  if(to!==sl)nv.scrollTo({left:to,behavior:'smooth'});
+  /* instant, not smooth: a smooth scroll can be cut short by the theme wipe
+     and leave the strip half way, which is how a tab ends up cut at the left */
+  if(to!==sl)nv.scrollTo({left:to,behavior:'auto'});
  }
  m.classList.toggle('favs',V==='fav');
  if(V==='tonight')m.innerHTML=tonight();
