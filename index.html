@@ -194,7 +194,7 @@ h2{font-size:18px;margin:16px 0 8px}
 .ck{display:flex!important;gap:8px;align-items:center;text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--fg)!important}
 .ck input{width:auto}
 [hidden]{display:none!important}
-#main{touch-action:pan-y}
+#main{touch-action:pan-y;max-width:100%;overflow-x:clip}
 .fvt{color:#e0526b!important}
 .fvt.on{border-color:#e0526b!important}
 #main.favs{background:radial-gradient(ellipse at 50% 0,rgba(224,82,107,.15),transparent 60%)}
@@ -1255,6 +1255,9 @@ addEventListener('popstate',()=>{
  /* the cushion is topped back up before anything else, so the next press -
     and the one after that - always has somewhere safe to land */
  arm(1);
+ /* a press that lands mid-swipe settles the page first: back must never leave
+    the list panned */
+ try{pSettle(1)}catch(e){}
  const L=layers();
  if(L.length){try{hClose(L[0])}catch(e){}return}
  if(V!=='watched'){try{goHome()}catch(e){V='watched';try{localStorage.setItem('tvwl-v',V)}catch(x){};try{render()}catch(x){}}}
@@ -1393,38 +1396,70 @@ $('#imp').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importJSON
 /* pager: the page follows the finger, then snaps */
 const PAGES=['tonight','fav',...STK];
 const OFF='#nav,#ov,#pv,#fv,#qp,#cp,#ed,.db,input,select,textarea,button,.chips,canvas,.ov,.fv,.qp,.leg';
-let px0=0,py0=0,pd=0,pt0=0,pLive=false,pLock=0,pSuppress=0;
+let px0=0,py0=0,pd=0,pt0=0,pLive=false,pLock=0,pSuppress=0,pAnimUntil=0,pLast=0,pW=0;
 const mn2=$('#main');
+/* A pan is only ever a moment inside a gesture. Whatever ends the gesture - the
+   finger lifting, a second finger, a cancelled touch, a lost end event, the app
+   going to the background, a back press, a tab change - puts the page back at
+   zero, so the list can never be left sitting shifted sideways. */
+function pSettle(force){
+ try{
+  if(!force&&Date.now()<pAnimUntil)return;
+  mn2.style.transition='none';mn2.style.transform='';mn2.style.opacity='';
+  pLive=false;pLock=0;pd=0;clearTimeout(pW);
+  if(window.scrollX)window.scrollTo(0,window.scrollY);
+ }catch(e){}
+}
+/* the net under an end event that never arrives: a pan with no finger left on
+   the screen settles itself a moment later */
+function pWatch(){
+ clearTimeout(pW);
+ pW=setTimeout(()=>{
+  if(Date.now()<pAnimUntil||(pLock===1&&Date.now()-pLast<1200)){pWatch();return}
+  pSettle(1);
+ },600);
+}
 function pSet(t,anim){
  mn2.style.transition=anim?'transform .2s cubic-bezier(.22,.61,.36,1),opacity .2s ease':'none';
  mn2.style.transform=t?('translate3d('+t+'px,0,0)'):'';
  mn2.style.opacity=(t&&Math.abs(t)>2)?String(1-Math.min(.35,Math.abs(t)/900)):'';
+ if(t)pWatch();else clearTimeout(pW);
 }
+/* A tab change is not a navigation: it adds no history entry, and back finds its
+   way home by itself. Every caller that used to record a page comes through
+   here, so this is also where a leftover pan gets settled. */
+function pagePush(){pSettle()}
 function goPage(dir){
  const i=PAGES.indexOf(V),n=i+dir;
  if(i<0||n<0||n>=PAGES.length){pSet(0,true);return}
- pagePush();
+ pSettle(1);
  const w=mn2.clientWidth||window.innerWidth;
  pSuppress=Date.now()+400;
+ pAnimUntil=Date.now()+1400;
  pSet(-dir*w,true);
  setTimeout(()=>{
-  V=PAGES[n];
-  try{localStorage.setItem('tvwl-v',V)}catch(e){}
-  mn2.style.transition='none';mn2.style.transform='translate3d('+(dir*w)+'px,0,0)';
-  render();
-  pagePush();
-  window.scrollTo(0,0);
-  requestAnimationFrame(()=>{pSet(0,true);setTimeout(()=>{mn2.style.willChange=''},240)});
+  try{
+   V=PAGES[n];
+   try{localStorage.setItem('tvwl-v',V)}catch(e){}
+   mn2.style.transition='none';mn2.style.transform='translate3d('+(dir*w)+'px,0,0)';
+   render();
+   pagePush();
+   window.scrollTo(0,0);
+  }catch(e){}
+  requestAnimationFrame(()=>{pSet(0,true);setTimeout(()=>{mn2.style.willChange='';pAnimUntil=0},240)});
  },200);
 }
 document.addEventListener('touchstart',e=>{
- pLive=false;pLock=0;
- if(e.touches.length!==1)return;
+ pLast=Date.now();
+ /* a second finger, or a press that lands while the page is still panned,
+    settles the pan first: nothing is left half way through a gesture */
+ if(e.touches.length!==1||pLock===1){if(pLock===1||pLive)pSettle(1);pLive=false;pLock=0;return}
  const t=e.touches[0];
- if(e.target.closest&&e.target.closest(OFF))return;
- px0=t.clientX;py0=t.clientY;pt0=Date.now();pd=0;pLive=true;
+ if(e.target.closest&&e.target.closest(OFF)){pLive=false;pLock=0;return}
+ px0=t.clientX;py0=t.clientY;pt0=Date.now();pd=0;pLive=true;pLock=0;
 },{passive:true});
 document.addEventListener('touchmove',e=>{
+ pLast=Date.now();
  if(!pLive||e.touches.length!==1)return;
  const t=e.touches[0],dx=t.clientX-px0,dy=t.clientY-py0;
  if(!pLock){
@@ -1439,13 +1474,20 @@ document.addEventListener('touchmove',e=>{
  if((i===0&&dx>0)||(i===PAGES.length-1&&dx<0))d=dx*.35;
  pd=d;pSet(d,false);
 },{passive:false});
-document.addEventListener('touchcancel',()=>{if(pLive&&pLock===1)pSet(0,true);pLive=false;},{passive:true});
+document.addEventListener('touchcancel',()=>{pLast=Date.now();pSettle(1)},{passive:true});
 document.addEventListener('touchend',()=>{
- if(!pLive)return;pLive=false;
- if(pLock!==1)return;
+ pLast=Date.now();
+ if(!pLive){if(pLock||mn2.style.transform)pSettle(1);return}
+ pLive=false;
+ if(pLock!==1){pLock=0;return}
+ pLock=0;
  const w=mn2.clientWidth||window.innerWidth,dt=Math.max(1,Date.now()-pt0),v=Math.abs(pd)/dt;
  if(Math.abs(pd)>w*.25||v>0.35)goPage(pd<0?1:-1);else pSet(0,true);
 },{passive:true});
+/* nothing may stay panned across the app going away and coming back */
+addEventListener('blur',()=>pSettle(1));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pSettle(1)});
+addEventListener('pageshow',()=>pSettle(1));
 document.addEventListener('click',e=>{if(pSuppress&&Date.now()<pSuppress){pSuppress=0;e.stopPropagation();e.preventDefault();}},true);
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
