@@ -1,8 +1,9 @@
 /* The Watchlist - offline cache
-   v30: back never leaves the app, at any level. v29: pictures are picked and
-   saved in one tap. v28: the app opens from the phone's own copy first and
-   updates itself in the background. */
-const V = 'watchlist-v30';
+   v31: back with nothing open goes home to the Watched list. v30: back never
+   leaves the app, at any level. v29: pictures are picked and saved in one tap.
+   v28: the app opens from the phone's own copy first and updates itself in the
+   background. */
+const V = 'watchlist-v31';
 const PAGE = './index.html';
 const SHELL = [
   PAGE,

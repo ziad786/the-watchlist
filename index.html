@@ -1201,10 +1201,11 @@ safe('pictures',picsInit);
 /* ---- back button: the system back steps back inside the app, never out ---- */
 /* One spare history entry always sits above the page the app was opened on, so
    a press of back always has somewhere to go inside the app. Every press is
-   used up: it closes the top layer when something is open, and when nothing is
-   open it does nothing and the spare entry goes straight back on. Back can
-   never leave the app, at any level. Closing a layer with a button no longer
-   touches history at all, so no press can ever be swallowed. */
+   used up: it closes the top layer when something is open; with nothing open it
+   goes home to the Watched list, and at the Watched list it does nothing and
+   the spare entry goes straight back on. Back can never leave the app, at any
+   level. Closing a layer with a button no longer touches history at all, so no
+   press can ever be swallowed. */
 let HSYNC=0,HPO=false;
 function layers(){const a=[];
  if(!$('#pv').hidden)a.push('pv');
@@ -1233,13 +1234,27 @@ function hClose(tag){
  else if(tag==='ov'){const e=$('#ov');if(e)e.hidden=true;if(PVB){const b=PVB;PVB='';if(S.shows.some(x=>x.id===b))openPic(b)}}
  else if(tag==='edit')setEdit(false);
 }
+/* Back with nothing open goes home: the Watched list, which is the app's home
+   page. Any other tab - Tonight, Favorites, Watching, To Watch, On Hold,
+   Dropped, Someday Shelf - returns to Watched on one press. At Watched itself
+   the press is used up and nothing moves. It switches like a tab tap does, so
+   it never adds a history entry. */
+function goHome(){
+ V='watched';
+ try{localStorage.setItem('tvwl-v',V)}catch(e){}
+ try{render()}catch(e){}
+ try{window.scrollTo(0,0)}catch(e){}
+ try{pagePush()}catch(e){}
+}
 addEventListener('popstate',()=>{
  /* something is open: the press closes the top layer, then the spare goes back on */
  if(HPO){guard();return}
  const L=layers();
  if(L.length){HPO=true;try{hClose(L[0])}catch(e){}
   setTimeout(()=>{HPO=false;guard()},0);return}
- /* nothing open: the press is used up here and the app stays exactly as it is */
+ /* nothing open: back goes home to the Watched list. At the Watched list the
+    press is used up here and the app stays exactly as it is. */
+ if(V!=='watched'){try{goHome()}catch(e){V='watched';try{render()}catch(x){}}}
  guard();
 });
 addEventListener('pageshow',()=>guard());
