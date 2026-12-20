@@ -1,8 +1,8 @@
 /* The Watchlist - offline cache
-   v28: the app opens from the phone's own copy first and updates itself in the
-   background. v25-v27 waited for the network before showing anything, so a slow
-   or stalled connection left the installed app on a blank dark screen. */
-const V = 'watchlist-v28';
+   v29: pictures are picked and saved in one tap, and the back button steps one
+   level at a time. v28: the app opens from the phone's own copy first and
+   updates itself in the background. */
+const V = 'watchlist-v29';
 const PAGE = './index.html';
 const SHELL = [
   PAGE,

@@ -74,6 +74,17 @@ input,select,textarea,button{font:inherit;color:inherit}
 input,select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-width:0}
 button{cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 14px}
 button:hover{border-color:var(--gold)}
+/* picture row: a tappable thumbnail and a label-button, so the phone's own
+   picker opens from a real user gesture on every build of Chrome. */
+.prow{align-items:flex-start}
+.pthumb{display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:var(--card);min-width:56px;min-height:70px;padding:0 6px;overflow:hidden}
+.pthumb img{display:block;width:44px;height:66px;object-fit:cover;border-radius:6px}
+.pthumb.none img{display:none}
+.pthumb .pth{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);text-align:center;line-height:1.35}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:12px;min-height:34px}
+.pbtn:hover{border-color:var(--gold)}
+.pbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.finput{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .pri{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:500}
 nav{display:flex;gap:4px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
 nav button{border:0;border-bottom:2px solid transparent;border-radius:0;white-space:nowrap;color:var(--mut);padding:6px 12px}
@@ -148,6 +159,7 @@ h2{font-size:18px;margin:16px 0 8px}
 .md h2{font-size:20px}
 .ov{align-items:flex-start;padding:max(10px,env(safe-area-inset-top,0px)) 10px 0}
 .md{max-width:420px;max-height:calc(100dvh - 130px);overflow:auto;padding:10px 14px;margin:0 auto}
+.md .mhd{position:sticky;top:-10px;z-index:3;display:flex;flex:0 0 100%;justify-content:space-between;align-items:flex-start;gap:8px;background:var(--bg);padding:10px 0 8px;margin:-10px 0 0}
 .md label{margin:6px 0 2px}
 .md input,.md select{padding:5px 8px;font-size:14px}
 .md .chip{padding:2px 8px;font-size:11px}
@@ -812,11 +824,11 @@ function qEdit(id,qi){
  paint();
 }
 function openM(id){
- OVSTALE='';OVID=id||'';
+ OVSTALE='';OVID=id||'';CHGFROM='';
  const s=id?S.shows.find(x=>x.id===id):{t:'',g:'Drama',p:'Netflix',r:'',ep:'',n:'',a:'',c:0,st:SN[V]?V:'towatch'};
  const o=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
  const ov=$('#ov');ov.hidden=false;
- ov.innerHTML=`<div class="md"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><h2 style="flex:1;min-width:0">${id?'Show details':'Add a show'}</h2>${id?'<button type="button" id="f_pic" style="padding:8px 13px;font-size:12px;min-height:40px;white-space:nowrap">Picture</button>':''}<button type="button" id="cx2" style="padding:2px 10px">✕</button></div>
+ ov.innerHTML=`<div class="md"><div class="mhd"><h2 style="flex:1;min-width:0">${id?'Show details':'Add a show'}</h2>${id?'<button type="button" id="f_pic" style="padding:8px 13px;font-size:12px;min-height:40px;white-space:nowrap">Picture</button>':''}<button type="button" id="cx2" style="padding:2px 10px">✕</button></div>
  <label>Title</label><input id="f_t" value="${esc(s.t)}">
  <div class="two"><div><label>List</label><select id="f_st">${ST.map(([k,n])=>`<option value="${k}" ${k===s.st?'selected':''}>${n}</option>`).join('')}</select></div><div></div></div><label>Platforms (tap one or more)</label><div class="chips" id="f_p" style="margin:4px 0 0">${PL.map(p=>`<button type="button" class="chip pc ${pls(s).includes(p)?'on':''}" data-pp="${p}">${p}</button>`).join('')}</div>
  <div class="two"><div><label>Genre</label><select id="f_g">${o(GE,s.g)}</select></div><div><label>My rating /10</label><input id="f_r" type="number" min="0" max="10" step="0.5" value="${s.r}"></div></div>
@@ -824,11 +836,11 @@ function openM(id){
  <label>One-line context note</label><input id="f_n" maxlength="40" placeholder="dark, slow burn" value="${esc(s.n)}">
  ${id?'<div class="row" style="margin:8px 0 4px;flex:1 0 100%"><button type="button" id="f_qb">Quotes'+(qList(s).length?' · '+qList(s).length:'')+' ›</button></div>':''}
  <label id="f_fvl">Favourite</label><div class="hrt" id="f_fv" role="group" aria-labelledby="f_fvl">${[1,2,3,4].map(n=>`<button type="button" class="hb${(s.fv||0)>=n?' on':''}" data-hv="${n}" aria-pressed="${(s.fv||0)===n}" aria-label="${n} heart${n>1?'s':''}"><span aria-hidden="true">${(s.fv||0)>=n?'♥':'♡'}</span></button>`).join('')}</div>
- <label>Poster picture</label><div class="row" style="margin-top:2px;gap:8px"><img id="f_pv" alt="" ${picTile(s)?`src="${picTile(s)}"`:''} style="width:44px;height:66px;object-fit:cover;border-radius:6px;${pic(s)?'':'display:none'}"><button type="button" id="f_pb">Choose picture</button><button type="button" id="f_pr">Remove</button><span id="f_ph" class="phh"></span></div><input type="file" id="f_pf" accept="image/*" hidden>
+ <label>Poster picture</label><div class="row prow" id="f_prow" style="margin-top:2px;gap:8px"><label class="pthumb${pic(s)?'':' none'}" for="f_pf" id="f_pth"><img id="f_pv" alt="" ${picTile(s)?`src="${picTile(s)}"`:''} style="${pic(s)?'':'display:none'}"><span class="pth" id="f_pth2">${pic(s)?'':'Tap to add'}</span></label><label class="pbtn" for="f_pf" id="f_pb" role="button" tabindex="0">${pic(s)?'Change picture':'Add a picture'}</label><button type="button" id="f_pr"${pic(s)?'':' hidden'}>Remove</button><span id="f_ph" class="phh"></span></div><input type="file" id="f_pf" class="finput" accept="image/*">
  <label>Actors (comma separated, powers the map)</label><input id="f_a" value="${esc(s.a)}">
  <label class="ck"><input id="f_c" type="checkbox" ${s.c?'checked':''}> Comfort show (can sit in the fallback slot)</label>
  <div class="row" style="margin-top:16px"><button class="pri" id="sv">Save</button><button id="cx">Cancel</button>${id?'<button id="dl" style="margin-left:auto">Delete</button>':''}</div></div>`;
- const bye=()=>{PVB='';ov.hidden=true};
+ const bye=()=>{const back=CHGFROM||PVB;CHGFROM='';PVB='';ov.hidden=true;if(back&&S.shows.some(x=>x.id===back))openPic(back)};
  $('#cx').onclick=$('#cx2').onclick=bye;
  if(id&&$('#f_pic'))$('#f_pic').onclick=()=>{PVB='';ov.hidden=true;openPic(id)};
  ov.querySelectorAll('.pc').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
@@ -837,19 +849,57 @@ function openM(id){
  ov.querySelectorAll('#f_fv .hb').forEach(b=>b.onclick=()=>{const n=+b.dataset.hv;FV=(FV===n)?0:n;paintFv()});
  const tg=()=>$('#f_sgw').hidden=$('#f_g').value!=='Drama';tg();$('#f_g').onchange=tg;
  let pend;
- $('#f_pb').onclick=()=>$('#f_pf').click();
- $('#f_pf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const h=$('#f_ph');
+ /* The two labels open the phone's own picker by native label activation,
+    which is the reliable path on Android. This is the keyboard path and a
+    fallback for anything that ignores label activation. */
+ const pick=()=>{const f=$('#f_pf');if(f){try{f.click()}catch(e){}}};
+ $('#f_pb').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};
+ $('#f_pf').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const h=$('#f_ph'),setHint=t=>{if(h)h.textContent=t};
+  setHint('Opening that picture\u2026');
   try{
    if(!/^image\//.test(f.type||''))throw new Error('type');
    const u=URL.createObjectURL(f);
-   const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=u});
+   let w=0,hh=0;
+   const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u});
+   if(im){w=im.naturalWidth;hh=im.naturalHeight}
+   else{try{const bm=await createImageBitmap(f);w=bm.width;hh=bm.height;if(bm.close)bm.close()}catch(x){}}
+   if(!w)throw new Error('img');
    if(pend&&pend.url)try{URL.revokeObjectURL(pend.url)}catch(x){}
-   pend={b:f,w:im.naturalWidth,h:im.naturalHeight,t:f.type||'image/jpeg',url:u};
-   const v=$('#f_pv');v.src=u;v.style.display='block';
-   if(h)h.textContent='Kept as it is: '+im.naturalWidth+'\u00d7'+im.naturalHeight+' \u00b7 '+fmtSize(f.size);
-  }catch(x){if(h)h.textContent='That file is not a picture this phone can show.'}
+   pend={b:f,w:w,h:hh,t:f.type||'image/jpeg',url:u};
+   const v=$('#f_pv');if(v){v.src=u;v.style.display='block'}
+   const th=$('#f_pth');if(th)th.classList.remove('none');
+   const t2=$('#f_pth2');if(t2)t2.textContent='';
+   const pb=$('#f_pb');if(pb)pb.textContent='Change picture';
+   const pr=$('#f_pr');if(pr)pr.hidden=false;
+   /* saved the moment it is picked: the picture no longer depends on him
+      finding Save at the bottom of the form afterwards. */
+   if(id){
+    await setPic(id,pend);pend=undefined;
+    setHint('Saved \u00b7 '+w+'\u00d7'+hh+' \u00b7 '+fmtSize(f.size));
+   }else{
+    setHint('Kept as it is: '+w+'\u00d7'+hh+' \u00b7 '+fmtSize(f.size)+' \u00b7 press Save to keep it');
+   }
+  }catch(x){
+   setHint(x&&x.message==='type'
+    ?'That file is not a picture. Pick one from the gallery.'
+    :'That picture could not be opened on this phone. If it is a HEIC photo, set the camera to JPEG, or pick another one.');
+  }
+  try{e.target.value=''}catch(x){}
  };
- $('#f_pr').onclick=()=>{if(pend&&pend.url)try{URL.revokeObjectURL(pend.url)}catch(x){}pend=null;const v=$('#f_pv');v.removeAttribute('src');v.style.display='none';const h=$('#f_ph');if(h)h.textContent='';};
+ $('#f_pr').onclick=async()=>{
+  if(pend&&pend.url)try{URL.revokeObjectURL(pend.url)}catch(x){}
+  pend=null;
+  const v=$('#f_pv');if(v){v.removeAttribute('src');v.style.display='none'}
+  const th=$('#f_pth');if(th)th.classList.add('none');
+  const t2=$('#f_pth2');if(t2)t2.textContent='Tap to add';
+  const pb=$('#f_pb');if(pb)pb.textContent='Add a picture';
+  const pr=$('#f_pr');if(pr)pr.hidden=true;
+  const h=$('#f_ph');
+  if(id){await setPic(id,null);if(h)h.textContent='Picture removed.'}
+  else if(h)h.textContent='';
+ };
  $('#sv').onclick=()=>{
   const t=$('#f_t').value.trim();if(!t){$('#f_t').focus();return}
   const r=$('#f_r').value,e=$('#f_ep').value;
@@ -868,7 +918,7 @@ function openM(id){
  if(id)$('#dl').onclick=()=>{S.del=S.del||{};S.del[id]=Date.now();S.shows=S.shows.filter(x=>x.id!==id);if(S.cs===id)S.cs=null;setPic(id,null);if(!S.shows.length)S.cleared=1;PVB='';save();ov.hidden=true;render()};
 }
 /* ---- picture first, details second ---- */
-let PVB='',PVID='',OVSTALE='',OVID='';
+let PVB='',PVID='',OVSTALE='',OVID='',CHGFROM='';
 function pvMeta(s){return [s.g+(s.sg?' \u203a '+s.sg:''),pls(s).join(' / '),s.ep?s.ep+' eps':''].filter(Boolean).join(' \u00b7 ')}
 function openPic(id){
  const s=S.shows.find(x=>x.id===id);if(!s)return;
@@ -895,7 +945,14 @@ function openPic(id){
   if(rec&&rec.b&&PVID===id&&!p.hidden&&!SWP&&!hasPhoto(s)){picHold(id,rec);openPic(id)}
  }).catch(()=>{});
  const go=()=>{PVB=id;p.hidden=true;openM(id)};
- const chg=()=>{PVB=id;p.hidden=true;openM(id);setTimeout(()=>{const b=$('#f_pb');if(b){try{b.scrollIntoView({block:'center'})}catch(e){}b.focus()}},80)};
+ const chg=()=>{
+  PVB=id;p.hidden=true;openM(id);CHGFROM=id;
+  /* one tap does it all: the details open on the picture row and the phone's
+     picker comes up in the same gesture, so there is no second thing to find. */
+  const f=$('#f_pf');if(f){try{f.click()}catch(e){}}
+  setTimeout(()=>{const r=$('#f_prow');if(r){try{r.scrollIntoView({block:'center'})}catch(e){}}
+   const b=$('#f_pb');if(b){try{b.focus()}catch(e){}}},90);
+ };
  $('#pvx').onclick=()=>{PVB='';PVID='';p.hidden=true};
  $('#pvchg').onclick=chg;
  $('#pvdet').onclick=go;
@@ -982,7 +1039,7 @@ function openShow(id){const s=S.shows.find(x=>x.id===id);if(!s)return;openPic(id
 /* events */
 document.addEventListener('click',e=>{
  const t=e.target,c=t.closest('[data-v],[data-gf],[data-tp],[data-start],.card,#shuf,[data-addw],[data-fv],#mkp');if(!c)return;
- if(c.dataset.v){if(c.dataset.v!==V)pagePush();V=c.dataset.v;render()}
+ if(c.dataset.v){V=c.dataset.v;render();pagePush()}
  else if('gf' in c.dataset){GF=c.dataset.gf;render()}
  else if('tp' in c.dataset){TP=c.dataset.tp;render()}
  else if(c.dataset.start){const s=S.shows.find(x=>x.id===c.dataset.start);s.st='watching';s.m=Date.now();save();render()}
@@ -1135,7 +1192,7 @@ safe('pictures',picsInit);
 /* One sentinel history entry covers "something is open". Back closes the top
    layer; if more layers remain a fresh sentinel is pushed, so each press steps
    one level. With nothing open, back is the browser's own back. */
-let SENT=false,HSYNC=0,HPO=false;
+let SENT=false,HSYNC=0,HPO=false,OWNBACK=0,OWNT=0;
 function layers(){const a=[];
  if(!$('#pv').hidden)a.push('pv');
  if(!$('#cp').hidden)a.push('cp');
@@ -1148,9 +1205,15 @@ function sync(){clearTimeout(HSYNC);HSYNC=setTimeout(()=>{
  if(HPO)return;
  const n=layers().length;
  if(n>0&&!SENT){try{history.pushState({wl:1},'')}catch(e){}SENT=true}
- else if(n===0&&SENT){SENT=false;try{history.back()}catch(e){}}
+ else if(n===0&&SENT){SENT=false;ownBack()}
 },0)}
-function pagePush(){try{history.replaceState(Object.assign({},history.state||{},{v:V}),'')}catch(e){}try{history.pushState({wl:2},'')}catch(e){}}
+/* Closing the last layer with a button removes its history entry. ownBack marks
+   that pop as ours, so it can never be mistaken for a press and close a layer
+   that opened in between. */
+function ownBack(){OWNBACK++;clearTimeout(OWNT);OWNT=setTimeout(()=>{OWNBACK=0},700);try{history.back()}catch(e){OWNBACK=0;clearTimeout(OWNT)}}
+/* Switching tab or page keeps the entry the app is on; it never adds one, so at
+   the list one press of back leaves the app the way the browser normally does. */
+function pagePush(){try{history.replaceState(Object.assign({},history.state||{},{v:V}),'')}catch(e){}}
 function hClose(tag){
  if(tag==='cp')cpClose0();
  else if(tag==='fv'){const e=$('#fv');if(e){e.hidden=true;e.innerHTML=''}}
@@ -1160,6 +1223,7 @@ function hClose(tag){
  else if(tag==='edit')setEdit(false);
 }
 addEventListener('popstate',()=>{
+ if(OWNBACK>0){OWNBACK--;clearTimeout(OWNT);SENT=false;return}
  SENT=false;
  const L=layers();
  if(L.length){HPO=true;try{hClose(L[0])}catch(e){}
@@ -1315,6 +1379,7 @@ function goPage(dir){
   try{localStorage.setItem('tvwl-v',V)}catch(e){}
   mn2.style.transition='none';mn2.style.transform='translate3d('+(dir*w)+'px,0,0)';
   render();
+  pagePush();
   window.scrollTo(0,0);
   requestAnimationFrame(()=>{pSet(0,true);setTimeout(()=>{mn2.style.willChange=''},240)});
  },200);
