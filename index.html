@@ -8,6 +8,42 @@
 <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f0e0c" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem("tvwl-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>
+/* If the app ever fails to draw, say so instead of leaving a black screen. */
+(function(){
+ var shown=false,done=false;
+ function card(msg){
+  try{
+   if(shown||done||!document.body)return;shown=true;
+   var d=document.createElement('div');
+   d.setAttribute('role','alert');
+   d.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:#0f0e0c;color:#ece5d6;font:400 15px/1.5 system-ui,sans-serif';
+   d.innerHTML='<div style="font:600 26px/1.2 Georgia,serif;color:#d4af5f">The Watchlist</div>'+
+    '<div style="max-width:30ch;color:#b3a794">'+msg+'</div>'+
+    '<button id="wlf" style="min-height:46px;padding:0 26px;border:1px solid #d4af5f;border-radius:12px;background:#d4af5f;color:#0f0e0c;font:600 15px system-ui,sans-serif">Reload</button>';
+   document.body.appendChild(d);
+   var b=d.querySelector('#wlf');if(b)b.onclick=function(){location.reload()};
+  }catch(e){}
+ }
+ window.__wlOk=function(){
+  done=true;
+  try{var d=document.querySelector('#wlf');if(d&&d.parentNode)d.parentNode.remove();}catch(e){}
+ };
+ function drawn(){var m=document.getElementById('main');return !!(m&&m.childNodes.length)}
+ addEventListener('error',function(ev){
+  if(!ev||!ev.message||drawn())return;
+  card('Something went wrong while starting. Reloading usually fixes it.');
+ },true);
+ addEventListener('unhandledrejection',function(){
+  if(drawn())return;
+  card('Something went wrong while starting. Reloading usually fixes it.');
+ });
+ setTimeout(function(){
+  if(done||drawn())return;
+  card('The app is taking longer than usual to start.');
+ },4500);
+})();
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -524,8 +560,10 @@ async function picsInit(){
  }
  if(PICS.size&&$('#ov').hidden&&$('#qp').hidden)render();
  /* photos saved before this build have no small copy yet: make one in the
-    background, one at a time, and repaint when each lands */
+    background, one at a time, and repaint when each lands. Wait for the app to
+    go quiet first so this never competes with the first paint or a swipe. */
  (async()=>{
+  await new Promise(r=>{try{if(window.requestIdleCallback)requestIdleCallback(()=>r(),{timeout:1200});else setTimeout(r,1200)}catch(e){setTimeout(r,1200)}});
   for(const pair of Array.from(PICS)){
    const id=pair[0],p=pair[1];
    if(!p||!p.b||(p.turl&&p.murl))continue;
@@ -533,7 +571,7 @@ async function picsInit(){
     const full=await ensureThumbs(id,{b:p.b,w:p.w,h:p.h,t:p.t});
     if(full&&full!==undefined){picHold(id,full);try{await idbPut(id,full)}catch(e){};render()}
    }catch(e){}
-   await new Promise(r=>setTimeout(r,60));
+   await new Promise(r=>setTimeout(r,120));
   }
  })();
 }
@@ -671,6 +709,7 @@ const card=s=>`<div class="card" data-id="${s.id}" style="--g:${COL[s.g]||'#999'
 function grouped(l){if(!l.length)return'';const g={};l.forEach(s=>(pls(s).length?pls(s):['Anywhere']).forEach(p=>(g[p]=g[p]||[]).push(s)));return Object.keys(g).sort((a,b)=>(PL.indexOf(a)+1||99)-(PL.indexOf(b)+1||99)).map(k=>`<h2>${esc(k)}<small>${g[k].length}</small></h2><div class="grid">${g[k].map(card).join('')}</div>`).join('')}
 function render(){if(window.SLEPT)return;try{render0();window.__rt=0}catch(err){if(!window.__rt){window.__rt=1;setTimeout(render,80);return}$('#main').innerHTML='<div class="empty">Something went wrong drawing this page ('+esc(err&&err.message)+'). <button id="rl">Reload</button></div>';const b=$('#rl');if(b)b.onclick=()=>location.reload()}}
 function render0(){
+ if(window.__wlOk)try{window.__wlOk()}catch(e){}
  const all=S.shows.filter(s=>s.st==='watched').length;
  $('#sub').textContent=`${all} watched`;
 try{localStorage.setItem('tvwl-v',V)}catch(e){}const tabs=[['tonight','Tonight'],['fav','♥ Favorites'],...ST];
