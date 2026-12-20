@@ -1,8 +1,8 @@
 /* The Watchlist - offline cache
-   v29: pictures are picked and saved in one tap, and the back button steps one
-   level at a time. v28: the app opens from the phone's own copy first and
+   v30: back never leaves the app, at any level. v29: pictures are picked and
+   saved in one tap. v28: the app opens from the phone's own copy first and
    updates itself in the background. */
-const V = 'watchlist-v29';
+const V = 'watchlist-v30';
 const PAGE = './index.html';
 const SHELL = [
   PAGE,

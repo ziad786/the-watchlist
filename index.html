@@ -43,6 +43,16 @@
   card('The app is taking longer than usual to start.');
  },4500);
 })();
+
+/* Back never leaves the app. The spare history entry goes on before anything
+   else runs, and a bare listener keeps putting it back, so even a startup that
+   dies before the app's own handler exists still leaves back inside the app.
+   The app's handler takes over as soon as it is installed. */
+(function(){
+ function keep(){try{if(!(history.state&&history.state.wl))history.pushState({wl:1},'')}catch(e){}}
+ keep();
+ addEventListener('popstate',function(){if(!window.__wlBack)keep()});
+})();
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1188,11 +1198,14 @@ safe('design',applyD);
 render();
 safe('status bar',bar);
 safe('pictures',picsInit);
-/* ---- back button: the system back steps back inside the app ---- */
-/* One sentinel history entry covers "something is open". Back closes the top
-   layer; if more layers remain a fresh sentinel is pushed, so each press steps
-   one level. With nothing open, back is the browser's own back. */
-let SENT=false,HSYNC=0,HPO=false,OWNBACK=0,OWNT=0;
+/* ---- back button: the system back steps back inside the app, never out ---- */
+/* One spare history entry always sits above the page the app was opened on, so
+   a press of back always has somewhere to go inside the app. Every press is
+   used up: it closes the top layer when something is open, and when nothing is
+   open it does nothing and the spare entry goes straight back on. Back can
+   never leave the app, at any level. Closing a layer with a button no longer
+   touches history at all, so no press can ever be swallowed. */
+let HSYNC=0,HPO=false;
 function layers(){const a=[];
  if(!$('#pv').hidden)a.push('pv');
  if(!$('#cp').hidden)a.push('cp');
@@ -1201,18 +1214,16 @@ function layers(){const a=[];
  if(!$('#qp').hidden)a.push('qp');
  if(EDIT)a.push('edit');
  return a}
-function sync(){clearTimeout(HSYNC);HSYNC=setTimeout(()=>{
- if(HPO)return;
- const n=layers().length;
- if(n>0&&!SENT){try{history.pushState({wl:1},'')}catch(e){}SENT=true}
- else if(n===0&&SENT){SENT=false;ownBack()}
-},0)}
-/* Closing the last layer with a button removes its history entry. ownBack marks
-   that pop as ours, so it can never be mistaken for a press and close a layer
-   that opened in between. */
-function ownBack(){OWNBACK++;clearTimeout(OWNT);OWNT=setTimeout(()=>{OWNBACK=0},700);try{history.back()}catch(e){OWNBACK=0;clearTimeout(OWNT)}}
-/* Switching tab or page keeps the entry the app is on; it never adds one, so at
-   the list one press of back leaves the app the way the browser normally does. */
+/* exactly one spare entry sits above the app's own entry */
+function guard(){
+ try{
+  const st=history.state||{};
+  if(st.wl&&history.length>1){if(st.v!==V){st.v=V;history.replaceState(st,'')}return}
+  history.pushState({wl:1,v:V},'');
+ }catch(e){}
+}
+function sync(){clearTimeout(HSYNC);HSYNC=setTimeout(()=>{if(!HPO)guard()},0)}
+/* Switching tab or page keeps the entry the app is on; it never adds one. */
 function pagePush(){try{history.replaceState(Object.assign({},history.state||{},{v:V}),'')}catch(e){}}
 function hClose(tag){
  if(tag==='cp')cpClose0();
@@ -1223,14 +1234,17 @@ function hClose(tag){
  else if(tag==='edit')setEdit(false);
 }
 addEventListener('popstate',()=>{
- if(OWNBACK>0){OWNBACK--;clearTimeout(OWNT);SENT=false;return}
- SENT=false;
+ /* something is open: the press closes the top layer, then the spare goes back on */
+ if(HPO){guard();return}
  const L=layers();
  if(L.length){HPO=true;try{hClose(L[0])}catch(e){}
-  setTimeout(()=>{HPO=false;sync()},0);return}
- const st=history.state||{},v=st.v;
- if(v&&v!==V&&PAGES.includes(v)){V=v;try{localStorage.setItem('tvwl-v',V)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
+  setTimeout(()=>{HPO=false;guard()},0);return}
+ /* nothing open: the press is used up here and the app stays exactly as it is */
+ guard();
 });
+addEventListener('pageshow',()=>guard());
+window.__wlBack=1;
+guard();
 function watchLayer(sel){const el=$(sel);if(!el)return;
  new MutationObserver(()=>{if(!HPO)sync()}).observe(el,{attributes:true,attributeFilter:['hidden']});
 }
