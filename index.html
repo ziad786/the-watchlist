@@ -562,7 +562,7 @@ async function makePhoto(){
  }catch(e){if(st)st.textContent='Could not make the picture. Try again.'}
  if(b)b.disabled=false}
 function openFav(id){const s=S.shows.find(x=>x.id===id);if(!s)return;const fv=$('#fv');
- fv.hidden=false;try{if(location.hash!=='#details')location.hash='details'}catch(e){}
+ fv.hidden=false;
  const meta=[s.g+(s.sg?' › '+s.sg:''),pls(s).join(' / '),s.ep?s.ep+' eps':''].filter(Boolean).join(' · ');
  fv.innerHTML=`<div class="fb"></div><div class="fz">${pic(s)?`<img src="${pic(s)}" alt="">`:''}<div class="fi"><b>${esc(s.t)}</b><i>${'♥'.repeat(s.fv)}</i><div class="fm">${esc(meta)}</div>${s.r!==''?`<div class="fr">My rating ${s.r}/10</div>`:''}${s.n?`<div class="fm">${esc(s.n)}</div>`:''}</div></div><div class="fx"><button class="chip" data-edfv="${s.id}" style="margin-bottom:8px;color:#f4e9d8">✎ Edit / change picture</button><br>tap anywhere to close</div>`;
  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let i=0;i<16;i++){const h=document.createElement('span');h.className='fh';h.textContent='♥';h.style.cssText='left:'+(Math.random()*100)+'%;font-size:'+(12+Math.random()*22)+'px;animation-delay:'+(Math.random()*1.6).toFixed(2)+'s';fv.appendChild(h)}}
@@ -580,9 +580,9 @@ function tonight(){
 /* modal */
 /* ---- quotes & notes: one full page per show ---- */
 const qList=s=>Array.isArray(s&&s.q)?s.q:[];
-let QS='';
-function qOpen(id){const s=S.shows.find(x=>x.id===id);if(!s)return;QS=id;const p=$('#qp');p.hidden=false;qRender(id);p.scrollTop=0}
-function qClose(){const p=$('#qp');p.hidden=true;const id=QS;QS='';if(id&&S.shows.some(x=>x.id===id))openM(id)}
+let QS='',QPREV='';
+function qOpen(id){const s=S.shows.find(x=>x.id===id);if(!s)return;QS=id;QPREV=id;const p=$('#qp');p.hidden=false;qRender(id);p.scrollTop=0}
+function qClose(){const p=$('#qp');if(p.hidden)return;p.hidden=true;QS=''}
 function qRender(id){const s=S.shows.find(x=>x.id===id);if(!s)return;const p=$('#qp'),L=qList(s);
  p.innerHTML='<div class="qph"><button type="button" id="qpb">‹ Back</button><div class="qpt">'+esc(s.t)+'</div><button type="button" class="pri" id="qpa">+ Add</button></div>'+
  '<div class="qsub">'+(L.length?L.length+(L.length===1?' entry':' entries'):'Quotes &amp; notes')+'</div>'+
@@ -615,7 +615,7 @@ function qEdit(id,qi){
 function openM(id){
  const s=id?S.shows.find(x=>x.id===id):{t:'',g:'Drama',p:'Netflix',r:'',ep:'',n:'',a:'',c:0,st:SN[V]?V:'towatch'};
  const o=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
- const ov=$('#ov');ov.hidden=false;try{if(location.hash!=='#details')location.hash='details'}catch(e){}
+ const ov=$('#ov');ov.hidden=false;
  ov.innerHTML=`<div class="md"><div style="display:flex;justify-content:space-between;align-items:flex-start"><h2>${id?'Show details':'Add a show'}</h2><button type="button" id="cx2" style="padding:2px 10px">✕</button></div>
  <label>Title</label><input id="f_t" value="${esc(s.t)}">
  <div class="two"><div><label>List</label><select id="f_st">${ST.map(([k,n])=>`<option value="${k}" ${k===s.st?'selected':''}>${n}</option>`).join('')}</select></div><div></div></div><label>Platforms (tap one or more)</label><div class="chips" id="f_p" style="margin:4px 0 0">${PL.map(p=>`<button type="button" class="chip pc ${pls(s).includes(p)?'on':''}" data-pp="${p}">${p}</button>`).join('')}</div>
@@ -658,7 +658,7 @@ function openM(id){
 /* events */
 document.addEventListener('click',e=>{
  const t=e.target,c=t.closest('[data-v],[data-gf],[data-tp],[data-start],.card,#shuf,[data-addw],[data-fv],#mkp');if(!c)return;
- if(c.dataset.v){V=c.dataset.v;render()}
+ if(c.dataset.v){if(c.dataset.v!==V)pagePush();V=c.dataset.v;render()}
  else if('gf' in c.dataset){GF=c.dataset.gf;render()}
  else if('tp' in c.dataset){TP=c.dataset.tp;render()}
  else if(c.dataset.start){const s=S.shows.find(x=>x.id===c.dataset.start);s.st='watching';s.m=Date.now();save();render()}
@@ -719,7 +719,8 @@ $('#th').onclick=e=>{const r=document.documentElement,d=r.dataset.theme?r.datase
  let vt;try{vt=document.startViewTransition(commit)}catch(x){commit();return}
  vt.finished.catch(()=>{});
  vt.ready.then(()=>{document.documentElement.animate(inkFrames(ox,oy,R),{duration:INK_MS,easing:'linear',pseudoElement:'::view-transition-new(root)',fill:'forwards'})}).catch(()=>{});};
-$('#eb').onclick=()=>{EDIT=!EDIT;$('#eb').classList.toggle('pri',EDIT);$('#eb').textContent=EDIT?'Done':'Edit';ed()};
+function setEdit(on){EDIT=!!on;$('#eb').classList.toggle('pri',EDIT);$('#eb').textContent=EDIT?'Done':'Edit';ed();sync()}
+$('#eb').onclick=()=>setEdit(!EDIT);
 $('#ed').addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(d.r){D[d.r]=+t.value;const o=t.nextElementSibling;if(o)o.textContent=t.value+'%'}
  else if(d.d){D[d.d]=(d.d==='fh'||d.d==='fb')?+t.value:t.value}
@@ -773,8 +774,9 @@ function openCP(k,key,chip){CP={k,key,el:chip||null};const hsl=rgb2hsl.apply(nul
   <div class="cplab">Shade</div><div class="cpsh" id="cpsh"></div></div>`;
  $('#cp').hidden=false;document.documentElement.classList.add('lock');cpPaint();
  const f=$('#cpdone');if(f)f.focus({preventScroll:true})}
-function closeCP(){const el=$('#cp');if(!el||el.hidden)return;el.hidden=true;el.innerHTML='';document.documentElement.classList.remove('lock');
+function cpClose0(){const el=$('#cp');if(!el||el.hidden)return;el.hidden=true;el.innerHTML='';document.documentElement.classList.remove('lock');
  const c=CP&&CP.el;CP=null;if(c&&c.focus)c.focus({preventScroll:true})}
+const closeCP=()=>cpClose0();
 const hueAt=x=>{const h=$('#cphue');if(!h)return 0;const r=h.getBoundingClientRect();return Math.max(0,Math.min(359,Math.round((x-r.left)/Math.max(1,r.width)*360)))};
 function setHue(v,live){if(!CP)return;CP.h=v;if(CP.cs<14)CP.cs=46;cpApply(hsl2hex(CP.h,CP.cs,CP.l),live)}
 $('#cp').addEventListener('click',e=>{
@@ -800,13 +802,48 @@ $('#dundo').onclick=()=>undoD();
 applyD();
 render();
 bar();
-/* back button / gesture closes the window instead of leaving the page */
-const ovEl=$('#ov');
-new MutationObserver(()=>{if(ovEl.hidden&&location.hash==='#details'){try{history.back()}catch(e){}}}).observe(ovEl,{attributes:true,attributeFilter:['hidden']});
+/* ---- back button: the system back steps back inside the app ---- */
+/* One sentinel history entry covers "something is open". Back closes the top
+   layer; if more layers remain a fresh sentinel is pushed, so each press steps
+   one level. With nothing open, back is the browser's own back. */
+let SENT=false,HSYNC=0,HPO=false;
+function layers(){const a=[];
+ if(!$('#cp').hidden)a.push('cp');
+ if(!$('#fv').hidden)a.push('fv');
+ if(!$('#ov').hidden)a.push('ov');
+ if(!$('#qp').hidden)a.push('qp');
+ if(EDIT)a.push('edit');
+ return a}
+function sync(){clearTimeout(HSYNC);HSYNC=setTimeout(()=>{
+ if(HPO)return;
+ const n=layers().length;
+ if(n>0&&!SENT){try{history.pushState({wl:1},'')}catch(e){}SENT=true}
+ else if(n===0&&SENT){SENT=false;try{history.back()}catch(e){}}
+},0)}
+function pagePush(){try{history.replaceState(Object.assign({},history.state||{},{v:V}),'')}catch(e){}try{history.pushState({wl:2},'')}catch(e){}}
+function hClose(tag){
+ if(tag==='cp')cpClose0();
+ else if(tag==='fv'){const e=$('#fv');if(e){e.hidden=true;e.innerHTML=''}}
+ else if(tag==='qp'){const p=$('#qp');if(p)p.hidden=true;const id=QPREV;QPREV='';HPO=false;
+   if(id&&S.shows.some(x=>x.id===id))openM(id)}
+ else if(tag==='ov'){const e=$('#ov');if(e)e.hidden=true}
+ else if(tag==='edit')setEdit(false);
+}
+addEventListener('popstate',()=>{
+ SENT=false;
+ const L=layers();
+ if(L.length){HPO=true;try{hClose(L[0])}catch(e){}
+  setTimeout(()=>{HPO=false;sync()},0);return}
+ const st=history.state||{},v=st.v;
+ if(v&&v!==V&&PAGES.includes(v)){V=v;try{localStorage.setItem('tvwl-v',V)}catch(e){}render();try{window.scrollTo(0,0)}catch(e){}}
+});
+function watchLayer(sel){const el=$(sel);if(!el)return;
+ new MutationObserver(()=>{if(!HPO)sync()}).observe(el,{attributes:true,attributeFilter:['hidden']});
+}
+watchLayer('#cp');watchLayer('#ov');watchLayer('#fv');watchLayer('#qp');
 const fvEl=$('#fv');
-new MutationObserver(()=>{if(fvEl.hidden&&ovEl.hidden&&location.hash==='#details'){try{history.back()}catch(e){}}}).observe(fvEl,{attributes:true,attributeFilter:['hidden']});
 fvEl.onclick=e=>{const b=e.target.closest('[data-edfv]');fvEl.hidden=true;fvEl.innerHTML='';if(b){const i=b.dataset.edfv;setTimeout(()=>openM(i),380)}};
-addEventListener('hashchange',()=>{if(location.hash!=='#details'){if(!ovEl.hidden)ovEl.hidden=true;if(!fvEl.hidden){fvEl.hidden=true;fvEl.innerHTML=''}}});
+try{history.replaceState(Object.assign({},history.state||{},{v:V}),'')}catch(e){}
 
 /* export / import (local files only) */
 function exportJSON(){
@@ -859,6 +896,7 @@ function pSet(t,anim){
 function goPage(dir){
  const i=PAGES.indexOf(V),n=i+dir;
  if(i<0||n<0||n>=PAGES.length){pSet(0,true);return}
+ pagePush();
  const w=mn2.clientWidth||window.innerWidth;
  pSuppress=Date.now()+400;
  pSet(-dir*w,true);
