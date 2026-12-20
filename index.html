@@ -745,7 +745,16 @@ function render0(){
 try{localStorage.setItem('tvwl-v',V)}catch(e){}const tabs=[['tonight','Tonight'],['fav','♥ Favorites'],...ST];
  $('#nav').innerHTML=tabs.map(([k,n])=>`<button data-v="${k}" class="${V===k?'on':''}${k==='fav'?' fvt':''}">${n}${SN[k]?`<b>${S.shows.filter(s=>s.st===k).length}</b>`:''}</button>`).join('');
  const m=$('#main');
- const nv=$('#nav'),ac=nv.querySelector('.on');if(ac)nv.scrollTo({left:ac.offsetLeft-nv.clientWidth/2+ac.offsetWidth/2,behavior:'smooth'});
+ /* the tab strip scrolls only as far as the active tab needs, so no tab is cut
+    off at the left edge while the strip can help it */
+ const nv=$('#nav'),ac=nv.querySelector('.on');
+ if(ac){
+  const l=ac.offsetLeft,r=l+ac.offsetWidth,sl=nv.scrollLeft,cw=nv.clientWidth;
+  let to=sl;
+  if(r>sl+cw)to=r-cw+10;
+  else if(l<sl)to=Math.max(0,l-10);
+  if(to!==sl)nv.scrollTo({left:to,behavior:'smooth'});
+ }
  m.classList.toggle('favs',V==='fav');
  if(V==='tonight')m.innerHTML=tonight();
  else if(V==='fav')m.innerHTML=favs();
