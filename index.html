@@ -183,6 +183,19 @@ h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
 @keyframes spWOut{from{opacity:1}to{opacity:0}}
 @keyframes spFade{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){#splash{display:none!important}}
+#ov{z-index:60}
+.qp{position:fixed;inset:0;z-index:44;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:max(12px,env(safe-area-inset-top,0px)) 16px calc(60px + env(safe-area-inset-bottom,0px))}
+.qph{display:flex;gap:8px;align-items:center;position:sticky;top:calc(-1*max(12px,env(safe-area-inset-top,0px)));background:var(--bg);padding:8px 0 12px;border-bottom:1px solid var(--line);z-index:1}
+.qpt{flex:1;min-width:0;font:600 21px/1.2 "Cormorant Garamond",Georgia,serif;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qsub{color:var(--mut);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:16px 0 2px}
+.qi{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:var(--rad,6px);padding:12px 14px;margin:10px 0;cursor:pointer}
+.qi .qt{font:500 18px/1.45 "Cormorant Garamond",Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.qi.n{border-left-color:var(--line)}
+.qi.n .qt{font:400 15px/1.55 Jost,system-ui,sans-serif}
+.qi .qm{display:block;font:700 30px/0.55 "Cormorant Garamond",Georgia,serif;color:var(--gold);margin:8px 0 0}
+.qi .qs{margin-top:9px;font-size:11px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.qempty{color:var(--mut);text-align:center;padding:44px 16px;font-family:"Cormorant Garamond",Georgia,serif;font-size:18px;font-style:italic;line-height:1.7}
+.qta{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 11px;font:inherit;color:inherit;min-height:104px;resize:vertical}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-old(root){opacity:1}
 ::view-transition-new(root){will-change:clip-path}
@@ -210,6 +223,7 @@ h1,h2,.card h3,.rt,.stats b,.lead{font-family:var(--fh)!important}
 </div>
 <div id="ov" class="ov" hidden></div>
 <div id="fv" class="fv" hidden></div>
+<div id="qp" class="qp" hidden></div>
 <input id="imp" type="file" accept="application/json,.json" hidden>
 <script>
 const $=s=>document.querySelector(s);
@@ -497,6 +511,40 @@ function tonight(){
  <div class="chips"><button class="chip ${TP?'':'on'}" data-tp="">All</button>${ps.map(p=>`<button class="chip ${TP===p?'on':''}" data-tp="${esc(p)}">${esc(p)}</button>`).join('')}</div>
  ${ql.length?`<div class="grid">${ql.map(s=>`<div>${card(s)}<div class="row"><button class="st" data-start="${s.id}">Start watching</button></div></div>`).join('')}</div>`:`<div class="empty">Your queue is empty. Check the Someday Shelf for a slot-filler.</div>`}`}
 /* modal */
+/* ---- quotes & notes: one full page per show ---- */
+const qList=s=>Array.isArray(s&&s.q)?s.q:[];
+let QS='';
+function qOpen(id){const s=S.shows.find(x=>x.id===id);if(!s)return;QS=id;const p=$('#qp');p.hidden=false;qRender(id);p.scrollTop=0}
+function qClose(){const p=$('#qp');p.hidden=true;const id=QS;QS='';if(id&&S.shows.some(x=>x.id===id))openM(id)}
+function qRender(id){const s=S.shows.find(x=>x.id===id);if(!s)return;const p=$('#qp'),L=qList(s);
+ p.innerHTML='<div class="qph"><button type="button" id="qpb">‹ Back</button><div class="qpt">'+esc(s.t)+'</div><button type="button" class="pri" id="qpa">+ Add</button></div>'+
+ '<div class="qsub">'+(L.length?L.length+(L.length===1?' entry':' entries'):'Quotes &amp; notes')+'</div>'+
+ (L.length?'<div id="qpl">'+L.map(e=>'<div class="qi'+(e.k==='note'?' n':'')+'" data-qi="'+esc(e.i)+'">'+(e.k==='note'?'':'<span class="qm">\u201c</span>')+'<div class="qt">'+esc(e.t)+'</div>'+(e.s?'<div class="qs">'+esc(e.s)+'</div>':'')+'</div>').join('')+'</div>'
+  :'<div class="qempty">Nothing saved for this show yet.<br>Lines you want to keep, or notes about it.</div>');
+ $('#qpb').onclick=qClose;$('#qpa').onclick=()=>qEdit(id,'');
+ p.querySelectorAll('[data-qi]').forEach(el=>el.onclick=()=>qEdit(id,el.getAttribute('data-qi')));
+}
+function qEdit(id,qi){
+ const s=S.shows.find(x=>x.id===id);if(!s)return;
+ const e=qList(s).find(x=>x.i===qi)||{k:'quote',t:'',s:''};let K=e.k==='note'?'note':'quote';
+ const ov=$('#ov');ov.hidden=false;
+ const paint=()=>{ov.innerHTML='<div class="md" style="display:block"><div style="display:flex;justify-content:space-between;align-items:flex-start"><h2>'+(qi?'Edit':'Add a quote or note')+'</h2><button type="button" id="qx" style="padding:2px 10px">✕</button></div>'+
+  '<label style="display:block">Kind</label><div class="chips" style="margin:2px 0 0"><button type="button" class="chip qk'+(K==='quote'?' on':'')+'" data-k="quote">Quote</button><button type="button" class="chip qk'+(K==='note'?' on':'')+'" data-k="note">Note</button></div>'+
+  '<label style="display:block">'+(K==='note'?'Note':'The quote')+'</label><textarea id="q_t" class="qta" placeholder="'+(K==='note'?'What you made of it…':'Paste the line…')+'">'+esc(e.t)+'</textarea>'+
+  '<label style="display:block">Where it is from (optional)</label><input id="q_s" maxlength="80" placeholder="S2 E4 · the ending" value="'+esc(e.s||'')+'">'+
+  '<div class="row" style="margin-top:16px"><button class="pri" id="qsv">Save</button><button id="qcx">Cancel</button>'+(qi?'<button id="qdl" style="margin-left:auto">Delete</button>':'')+'</div></div>';
+  $('#qx').onclick=$('#qcx').onclick=()=>{ov.hidden=true};
+  ov.querySelectorAll('.qk').forEach(b=>b.onclick=()=>{K=b.getAttribute('data-k');e.t=$('#q_t').value;e.s=$('#q_s').value;paint()});
+  $('#qsv').onclick=()=>{const t=$('#q_t').value.trim();if(!t){$('#q_t').focus();return}
+   const rec={i:qi||('q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),k:K,t:t.slice(0,1200),s:$('#q_s').value.trim().slice(0,80)};
+   s.q=qList(s).slice();const j=s.q.findIndex(x=>x.i===rec.i);
+   if(j>=0)s.q[j]=rec;else s.q.unshift(rec);
+   save();ov.hidden=true;qRender(id)};
+  if(qi)$('#qdl').onclick=()=>{if(!confirm('Delete this entry?'))return;s.q=qList(s).filter(x=>x.i!==qi);save();ov.hidden=true;qRender(id)};
+  if(!qi){try{$('#q_t').focus()}catch(x){}}
+ };
+ paint();
+}
 function openM(id){
  const s=id?S.shows.find(x=>x.id===id):{t:'',g:'Drama',p:'Netflix',r:'',ep:'',n:'',a:'',c:0,st:SN[V]?V:'towatch'};
  const o=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
@@ -507,6 +555,7 @@ function openM(id){
  <div class="two"><div><label>Genre</label><select id="f_g">${o(GE,s.g)}</select></div><div><label>My rating /10</label><input id="f_r" type="number" min="0" max="10" step="0.5" value="${s.r}"></div></div>
  <div class="two"><div><label>Total episodes</label><input id="f_ep" type="number" min="0" value="${s.ep}"></div><div id="f_sgw"><label>Sub-genre</label><select id="f_sg"><option value="">None</option><option ${s.sg==='Teen'?'selected':''}>Teen</option></select></div></div>
  <label>One-line context note</label><input id="f_n" maxlength="40" placeholder="dark, slow burn" value="${esc(s.n)}">
+ ${id?'<div class="row" style="margin:8px 0 4px"><button type="button" id="f_qb">Quotes &amp; notes'+(qList(s).length?' · '+qList(s).length:'')+' ›</button></div>':''}
  <label>Favourite (hearts)</label><select id="f_fv">${[0,1,2,3,4].map(n=>`<option value="${n}" ${(s.fv||0)===n?'selected':''}>${n?'♥'.repeat(n):'Not a favourite'}</option>`).join('')}</select>
  <label>Poster picture</label><div class="row" style="margin-top:2px;gap:8px"><img id="f_pv" alt="" ${pic(s)?`src="${pic(s)}"`:''} style="width:44px;height:66px;object-fit:cover;border-radius:4px;${pic(s)?'':'display:none'}"><button type="button" id="f_pb">Choose picture</button><button type="button" id="f_pr">Remove</button></div><input type="file" id="f_pf" accept="image/*" hidden>
  <label>Actors (comma separated, powers the map)</label><input id="f_a" value="${esc(s.a)}">
@@ -533,6 +582,7 @@ function openM(id){
   if(d.c&&!S.cs)S.cs=sid;
   if(!d.c&&S.cs===sid){const o=S.shows.find(x=>x.c&&x.id!==sid);S.cs=o?o.id:null}
   save();ov.hidden=true;render()};
+ if(id)$('#f_qb').onclick=()=>{ov.hidden=true;qOpen(id)};
  if(id)$('#dl').onclick=()=>{S.del=S.del||{};S.del[id]=Date.now();S.shows=S.shows.filter(x=>x.id!==id);if(S.cs===id)S.cs=null;setPic(id,'');if(!S.shows.length)S.cleared=1;save();ov.hidden=true;render()};
 }
 /* events */
@@ -640,7 +690,8 @@ function importJSON(file){
    ep:(x.ep===''||x.ep==null||isNaN(+x.ep))?'':Math.max(0,Math.round(+x.ep)),
    n:String(x.n||'').slice(0,40),a:String(x.a||''),st:STK.includes(x.st)?x.st:'towatch',
    c:x.c?1:0,fv:(typeof x.fv==='number'&&x.fv>0)?Math.min(5,Math.round(x.fv)):0,
-   m:typeof x.m==='number'?x.m:0,ts:typeof x.ts==='number'?x.ts:Date.now()+i}));
+   m:typeof x.m==='number'?x.m:0,ts:typeof x.ts==='number'?x.ts:Date.now()+i,
+   ...(Array.isArray(x.q)&&x.q.length?{q:x.q.filter(e=>e&&typeof e==='object'&&String(e.t||'').trim()).slice(0,500).map((e,n)=>({i:String(e.i||'q'+n+'-'+Math.random().toString(36).slice(2,6)),k:e.k==='note'?'note':'quote',t:String(e.t).slice(0,1200),s:String(e.s||'').slice(0,80)}))}:{})}));
   if(!shows.length){alert('No shows found in that file.');return}
   if(!confirm('Import '+shows.length+' shows? This replaces the list you have now.'))return;
   S={shows:shows,cs:(j&&shows.some(s=>s.id===j.comfort))?j.comfort:((shows.find(s=>s.c)||{}).id||null),del:{},mig:S.mig||[],u:Date.now()};
@@ -657,7 +708,7 @@ $('#imp').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importJSON
 
 /* pager: the page follows the finger, then snaps */
 const PAGES=['tonight','fav',...STK];
-const OFF='#nav,#ov,#fv,#ed,input,select,textarea,button,.chips,canvas,.ov,.fv,.leg';
+const OFF='#nav,#ov,#fv,#qp,#ed,input,select,textarea,button,.chips,canvas,.ov,.fv,.qp,.leg';
 let px0=0,py0=0,pd=0,pt0=0,pLive=false,pLock=0,pSuppress=0;
 const mn2=$('#main');
 function pSet(t,anim){
@@ -714,10 +765,11 @@ document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
  const el=e.target,tag=(el.tagName||'').toLowerCase();
  if(tag==='input'||tag==='select'||tag==='textarea'||el.isContentEditable)return;
- if(!$('#ov').hidden||!$('#fv').hidden)return;
+ if(!$('#ov').hidden||!$('#fv').hidden||!$('#qp').hidden)return;
  if(e.key==='ArrowRight'){goPage(1);e.preventDefault()}
  else if(e.key==='ArrowLeft'){goPage(-1);e.preventDefault()}
 });
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#qp').hidden&&$('#ov').hidden)qClose()});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 
 
