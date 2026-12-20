@@ -273,6 +273,7 @@ html.lock{overflow:hidden}
 .pvbtns button{flex:1 1 0;min-width:0;width:auto}
 .pvbtns button.alt{background:transparent;border:1px solid rgba(212,175,95,.55);color:#e6d4a8}
 .pvbtns button.alt:active{background:rgba(212,175,95,.14)}
+.pvb img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .pvdots{display:flex;gap:7px;justify-content:center;margin:14px 0 0}
 .pvdots i{width:6px;height:6px;border-radius:50%;background:rgba(244,233,216,.24);transition:background .2s,transform .2s}
 .pvdots i.on{background:#d4af5f;transform:scale(1.2)}
@@ -766,7 +767,7 @@ function openPic(id){
  p.hidden=false;p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
  p.innerHTML='<div class="pvt"><button type="button" class="pvx" id="pvx" aria-label="Close">\u2715</button></div>'+
   '<div class="pvb" id="pvb" role="button" tabindex="0" aria-label="Show the details for '+esc(s.t)+'">'+
-  (u?'<img id="pvimg" src="'+u+'" alt="'+esc(s.t)+'" decoding="async">':'')+'</div>'+
+  (u?'<img id="pvimg" src="'+u+'" alt="'+esc(s.t)+'" decoding="async" draggable="false">':'')+'</div>'+
   '<div class="pvi"><b>'+esc(s.t)+'</b><div class="pvm">'+esc(pvMeta(s))+'</div>'+
   (s.fv?'<div class="pvh">'+'\u2665'.repeat(s.fv)+'</div>':'')+
   (s.r!==''&&s.r!=null?'<div class="pvr">My rating '+s.r+'/10</div>':'')+

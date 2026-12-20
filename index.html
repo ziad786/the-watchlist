@@ -267,6 +267,16 @@ html.lock{overflow:hidden}
 .pvchg{margin:6px 0 0}
 .pvchg button{width:100%;min-height:44px;border:0;background:transparent;color:#b3a794;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
 .pvchg button:focus-visible{outline:2px solid #d4af5f;outline-offset:2px;border-radius:8px}
+/* ---------- swipe: the picture and the details are two pages of one loop ---------- */
+.pv,.ov{touch-action:pan-y pinch-zoom;will-change:transform}
+.pvbtns{display:flex;gap:10px}
+.pvbtns button{flex:1 1 0;min-width:0;width:auto}
+.pvbtns button.alt{background:transparent;border:1px solid rgba(212,175,95,.55);color:#e6d4a8}
+.pvbtns button.alt:active{background:rgba(212,175,95,.14)}
+.pvb img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.pvdots{display:flex;gap:7px;justify-content:center;margin:14px 0 0}
+.pvdots i{width:6px;height:6px;border-radius:50%;background:rgba(244,233,216,.24);transition:background .2s,transform .2s}
+.pvdots i.on{background:#d4af5f;transform:scale(1.2)}
 #bkbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9998;display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.28);font-size:13px;line-height:1.35}
 #bkbar span{flex:1}
 #bkbar button{padding:6px 10px;font-size:12px;white-space:nowrap}
@@ -655,16 +665,17 @@ function tonight(){
  <div class="chips"><button class="chip ${TP?'':'on'}" data-tp="">All</button>${ps.map(p=>`<button class="chip ${TP===p?'on':''}" data-tp="${esc(p)}">${esc(p)}</button>`).join('')}</div>
  ${ql.length?`<div class="grid">${ql.map(s=>`<div>${card(s)}<div class="row"><button class="st" data-start="${s.id}">Start watching</button></div></div>`).join('')}</div>`:`<div class="empty">Your queue is empty. Check the Someday Shelf for a slot-filler.</div>`}`}
 /* modal */
-/* ---- quotes & notes: one full page per show ---- */
+/* ---- quotes: one full page per show ---- */
 const qList=s=>Array.isArray(s&&s.q)?s.q:[];
-let QS='',QPREV='';
-function qOpen(id){const s=S.shows.find(x=>x.id===id);if(!s)return;QS=id;QPREV=id;const p=$('#qp');p.hidden=false;qRender(id);p.scrollTop=0}
-function qClose(){const p=$('#qp');if(p.hidden)return;p.hidden=true;QS=''}
+let QS='',QPREV='',QFROM='';
+function qBack(){const id=QPREV,from=QFROM;QPREV='';QFROM='';if(!id||!S.shows.some(x=>x.id===id))return;if(from==='pv')openPic(id);else openM(id)}
+function qOpen(id,from){const s=S.shows.find(x=>x.id===id);if(!s)return;QS=id;QPREV=id;QFROM=from||'ov';const p=$('#qp');p.hidden=false;qRender(id);p.scrollTop=0}
+function qClose(){const p=$('#qp');if(p.hidden)return;p.hidden=true;QS='';qBack()}
 function qRender(id){const s=S.shows.find(x=>x.id===id);if(!s)return;const p=$('#qp'),L=qList(s);
  p.innerHTML='<div class="qph"><button type="button" id="qpb">‹ Back</button><div class="qpt">'+esc(s.t)+'</div><button type="button" class="pri" id="qpa">+ Add</button></div>'+
- '<div class="qsub">'+(L.length?L.length+(L.length===1?' entry':' entries'):'Quotes &amp; notes')+'</div>'+
+ '<div class="qsub">Quotes'+(L.length?' \u00b7 '+L.length:'')+'</div>'+
  (L.length?'<div id="qpl">'+L.map(e=>'<div class="qi'+(e.k==='note'?' n':'')+'" data-qi="'+esc(e.i)+'">'+(e.k==='note'?'':'<span class="qm">\u201c</span>')+'<div class="qt">'+esc(e.t)+'</div>'+(e.s?'<div class="qs">'+esc(e.s)+'</div>':'')+'</div>').join('')+'</div>'
-  :'<div class="qempty">Nothing saved for this show yet.<br>Lines you want to keep, or notes about it.</div>');
+  :'<div class="qempty">Nothing saved for this show yet.<br>Lines you want to keep.</div>');
  $('#qpb').onclick=qClose;$('#qpa').onclick=()=>qEdit(id,'');
  p.querySelectorAll('[data-qi]').forEach(el=>el.onclick=()=>qEdit(id,el.getAttribute('data-qi')));
 }
@@ -672,7 +683,7 @@ function qEdit(id,qi){
  const s=S.shows.find(x=>x.id===id);if(!s)return;
  const e=qList(s).find(x=>x.i===qi)||{k:'quote',t:'',s:''};let K=e.k==='note'?'note':'quote';
  const ov=$('#ov');ov.hidden=false;
- const paint=()=>{ov.innerHTML='<div class="md" style="display:block"><div style="display:flex;justify-content:space-between;align-items:flex-start"><h2>'+(qi?'Edit':'Add a quote or note')+'</h2><button type="button" id="qx" style="padding:2px 10px">✕</button></div>'+
+ const paint=()=>{ov.innerHTML='<div class="md" style="display:block"><div style="display:flex;justify-content:space-between;align-items:flex-start"><h2>'+(qi?'Edit quote':'Add a quote')+'</h2><button type="button" id="qx" style="padding:2px 10px">✕</button></div>'+
   '<label style="display:block">Kind</label><div class="chips" style="margin:2px 0 0"><button type="button" class="chip qk'+(K==='quote'?' on':'')+'" data-k="quote">Quote</button><button type="button" class="chip qk'+(K==='note'?' on':'')+'" data-k="note">Note</button></div>'+
   '<label style="display:block">'+(K==='note'?'Note':'The quote')+'</label><textarea id="q_t" class="qta" placeholder="'+(K==='note'?'What you made of it…':'Paste the line…')+'">'+esc(e.t)+'</textarea>'+
   '<label style="display:block">Where it is from (optional)</label><input id="q_s" maxlength="80" placeholder="S2 E4 · the ending" value="'+esc(e.s||'')+'">'+
@@ -690,6 +701,7 @@ function qEdit(id,qi){
  paint();
 }
 function openM(id){
+ OVSTALE='';
  const s=id?S.shows.find(x=>x.id===id):{t:'',g:'Drama',p:'Netflix',r:'',ep:'',n:'',a:'',c:0,st:SN[V]?V:'towatch'};
  const o=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
  const ov=$('#ov');ov.hidden=false;
@@ -699,7 +711,7 @@ function openM(id){
  <div class="two"><div><label>Genre</label><select id="f_g">${o(GE,s.g)}</select></div><div><label>My rating /10</label><input id="f_r" type="number" min="0" max="10" step="0.5" value="${s.r}"></div></div>
  <div class="two"><div><label>Total episodes</label><input id="f_ep" type="number" min="0" value="${s.ep}"></div><div id="f_sgw"><label>Sub-genre</label><select id="f_sg"><option value="">None</option><option ${s.sg==='Teen'?'selected':''}>Teen</option></select></div></div>
  <label>One-line context note</label><input id="f_n" maxlength="40" placeholder="dark, slow burn" value="${esc(s.n)}">
- ${id?'<div class="row" style="margin:8px 0 4px;flex:1 0 100%"><button type="button" id="f_qb">Quotes &amp; notes'+(qList(s).length?' · '+qList(s).length:'')+' ›</button></div>':''}
+ ${id?'<div class="row" style="margin:8px 0 4px;flex:1 0 100%"><button type="button" id="f_qb">Quotes'+(qList(s).length?' · '+qList(s).length:'')+' ›</button></div>':''}
  <label id="f_fvl">Favourite</label><div class="hrt" id="f_fv" role="group" aria-labelledby="f_fvl">${[1,2,3,4].map(n=>`<button type="button" class="hb${(s.fv||0)>=n?' on':''}" data-hv="${n}" aria-pressed="${(s.fv||0)===n}" aria-label="${n} heart${n>1?'s':''}"><span aria-hidden="true">${(s.fv||0)>=n?'♥':'♡'}</span></button>`).join('')}</div>
  <label>Poster picture</label><div class="row" style="margin-top:2px;gap:8px"><img id="f_pv" alt="" ${pic(s)?`src="${pic(s)}"`:''} style="width:44px;height:66px;object-fit:cover;border-radius:6px;${pic(s)?'':'display:none'}"><button type="button" id="f_pb">Choose picture</button><button type="button" id="f_pr">Remove</button><span id="f_ph" class="phh"></span></div><input type="file" id="f_pf" accept="image/*" hidden>
  <label>Actors (comma separated, powers the map)</label><input id="f_a" value="${esc(s.a)}">
@@ -741,33 +753,107 @@ function openM(id){
   if(d.c&&!S.cs)S.cs=sid;
   if(!d.c&&S.cs===sid){const o=S.shows.find(x=>x.c&&x.id!==sid);S.cs=o?o.id:null}
   PVB='';save();ov.hidden=true;render()};
- if(id)$('#f_qb').onclick=()=>{PVB='';ov.hidden=true;qOpen(id)};
+ if(id)$('#f_qb').onclick=()=>{ov.hidden=true;qOpen(id,'ov')};
  if(id)$('#dl').onclick=()=>{S.del=S.del||{};S.del[id]=Date.now();S.shows=S.shows.filter(x=>x.id!==id);if(S.cs===id)S.cs=null;setPic(id,null);if(!S.shows.length)S.cleared=1;PVB='';save();ov.hidden=true;render()};
 }
 /* ---- picture first, details second ---- */
-let PVB='';
+let PVB='',PVID='',OVSTALE='';
 function pvMeta(s){return [s.g+(s.sg?' \u203a '+s.sg:''),pls(s).join(' / '),s.ep?s.ep+' eps':''].filter(Boolean).join(' \u00b7 ')}
 function openPic(id){
  const s=S.shows.find(x=>x.id===id);if(!s)return;
  const p=$('#pv'),u=pic(s);
+ PVID=id;if(OVSTALE&&OVSTALE!==id)OVSTALE='';
+ p.style.transform='';p.style.zIndex='';
  p.hidden=false;p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
  p.innerHTML='<div class="pvt"><button type="button" class="pvx" id="pvx" aria-label="Close">\u2715</button></div>'+
   '<div class="pvb" id="pvb" role="button" tabindex="0" aria-label="Show the details for '+esc(s.t)+'">'+
-  (u?'<img id="pvimg" src="'+u+'" alt="'+esc(s.t)+'" decoding="async">':'')+'</div>'+
+  (u?'<img id="pvimg" src="'+u+'" alt="'+esc(s.t)+'" decoding="async" draggable="false">':'')+'</div>'+
   '<div class="pvi"><b>'+esc(s.t)+'</b><div class="pvm">'+esc(pvMeta(s))+'</div>'+
   (s.fv?'<div class="pvh">'+'\u2665'.repeat(s.fv)+'</div>':'')+
   (s.r!==''&&s.r!=null?'<div class="pvr">My rating '+s.r+'/10</div>':'')+
-  '<div class="pvbtns"><button type="button" id="pvdet">Details</button></div>'+
+  '<div class="pvdots" aria-hidden="true"><i class="on"></i><i></i></div>'+
+  '<div class="pvbtns"><button type="button" id="pvdet">Details</button><button type="button" id="pvq" class="alt">Quotes</button></div>'+
   '<div class="pvchg"><button type="button" id="pvchg">\u270e Change or remove picture</button></div></div>';
  const go=()=>{PVB=id;p.hidden=true;openM(id)};
  const chg=()=>{PVB=id;p.hidden=true;openM(id);setTimeout(()=>{const b=$('#f_pb');if(b){try{b.scrollIntoView({block:'center'})}catch(e){}b.focus()}},80)};
- $('#pvx').onclick=()=>{PVB='';p.hidden=true};
+ $('#pvx').onclick=()=>{PVB='';PVID='';p.hidden=true};
  $('#pvchg').onclick=chg;
  $('#pvdet').onclick=go;
+ $('#pvq').onclick=()=>{PVB='';p.hidden=true;qOpen(id,'pv')};
  $('#pvb').onclick=go;
  $('#pvb').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
- p.onclick=e=>{if(e.target===p)p.hidden=true};
+ p.onclick=e=>{if(e.target===p){PVB='';PVID='';p.hidden=true}};
 }
+/* ---- swipe: picture <-> details, looping, follows the finger ---- */
+const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+let SWP=null,SWCLICK=false;
+function swReset(){const pv=$('#pv'),ov=$('#ov');[pv,ov].forEach(el=>{try{el.getAnimations().forEach(a=>a.cancel())}catch(x){}el.style.transform=''});
+ ov.style.zIndex='';pv.style.zIndex=''}
+function swStart(e){
+ if(SWP||(e.pointerType==='mouse'&&e.button!==0))return;
+ if(!$('#qp').hidden)return;
+ const t=e.target;
+ if(t.closest('input,textarea,select,.chips,.hrt,#cp,#db,#bkbar,#f_pf,.pvchg'))return;
+ const pv=$('#pv'),ov=$('#ov');let from='',id='';
+ if(!pv.hidden&&ov.hidden){from='pv';id=PVID}
+ else if(!ov.hidden&&pv.hidden&&PVB){from='ov';id=PVB}
+ if(!from||!id||!S.shows.some(x=>x.id===id))return;
+ swReset();
+ SWP={from:from,id:id,x:e.clientX,y:e.clientY,dx:0,lock:false,W:Math.max(240,innerWidth||390)};
+}
+function swMove(e){
+ if(!SWP)return;
+ const dx=e.clientX-SWP.x,dy=e.clientY-SWP.y;
+ if(!SWP.lock){
+  if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){SWP=null;return}
+  if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.25)return;
+  SWP.lock=true;
+  if(SWP.from==='pv'){if(OVSTALE===SWP.id)$('#ov').hidden=false;else openM(SWP.id);PVB=SWP.id}
+  else{openPic(SWP.id);$('#pv').style.zIndex='59'}
+  try{document.body.style.userSelect='none'}catch(x){}
+ }
+ const W=SWP.W,pv=$('#pv'),ov=$('#ov');let d=dx;
+ if(SWP.from==='pv'){d=Math.max(-W,Math.min(0,dx));pv.style.transform='translate3d('+d+'px,0,0)';ov.style.transform='translate3d('+(W+d)+'px,0,0)'}
+ else{d=Math.min(W,Math.max(0,dx));ov.style.transform='translate3d('+d+'px,0,0)';pv.style.transform='translate3d('+(d-W)+'px,0,0)'}
+ SWP.dx=d;
+}
+function swEnd(){
+ const s=SWP;SWP=null;
+ if(!s)return;
+ try{document.body.style.userSelect=''}catch(x){}
+ if(!s.lock)return;
+ SWCLICK=true;setTimeout(()=>{SWCLICK=false},350);
+ const W=s.W,pv=$('#pv'),ov=$('#ov'),d=s.dx;
+ const far=Math.abs(d)>Math.min(92,W*0.24);
+ const dur=RM()?0:Math.min(300,Math.max(150,Math.abs(d)*0.55));
+ const ease='cubic-bezier(.2,.62,.3,1)';
+ const anim=(el,a,b)=>el.animate([{transform:'translate3d('+a+'px,0,0)'},{transform:'translate3d('+b+'px,0,0)'}],{duration:dur,easing:ease,fill:'both'});
+ const done=(el)=>{el.style.transform='';try{el.getAnimations().forEach(a=>a.cancel())}catch(x){}};
+ if(s.from==='pv'){
+  if(far){
+   anim(pv,d,-W).onfinish=()=>{pv.hidden=true;done(pv);PVB=s.id};
+   anim(ov,W+d,0).onfinish=()=>done(ov);
+  }else{
+   anim(pv,d,0).onfinish=()=>done(pv);
+   anim(ov,W+d,W).onfinish=()=>{ov.hidden=true;done(ov);PVB='';OVSTALE=s.id};
+  }
+ }else{
+  if(far){
+   anim(ov,d,W).onfinish=()=>{ov.hidden=true;done(ov);OVSTALE=s.id;PVB=''};
+   anim(pv,d-W,0).onfinish=()=>{done(pv);pv.style.zIndex=''};
+  }else{
+   anim(ov,d,0).onfinish=()=>done(ov);
+   anim(pv,d-W,-W).onfinish=()=>{pv.hidden=true;done(pv);pv.style.zIndex=''};
+  }
+ }
+}
+$('#pv').addEventListener('pointerdown',swStart);
+$('#ov').addEventListener('pointerdown',swStart);
+addEventListener('pointermove',swMove,{passive:true});
+addEventListener('pointerup',swEnd);
+addEventListener('pointercancel',()=>{if(SWP)SWP.dx=0;swEnd()});
+addEventListener('touchmove',e=>{if(SWP&&SWP.lock&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('click',e=>{if(SWCLICK){e.preventDefault();e.stopPropagation();SWCLICK=false}},true);
 function openShow(id){const s=S.shows.find(x=>x.id===id);if(!s)return;if(hasPhoto(s))openPic(id);else openM(id)}
 /* events */
 document.addEventListener('click',e=>{
@@ -940,8 +1026,7 @@ function pagePush(){try{history.replaceState(Object.assign({},history.state||{},
 function hClose(tag){
  if(tag==='cp')cpClose0();
  else if(tag==='fv'){const e=$('#fv');if(e){e.hidden=true;e.innerHTML=''}}
- else if(tag==='qp'){const p=$('#qp');if(p)p.hidden=true;const id=QPREV;QPREV='';HPO=false;
-   if(id&&S.shows.some(x=>x.id===id))openM(id)}
+ else if(tag==='qp'){const p=$('#qp');if(p)p.hidden=true;HPO=false;qBack()}
  else if(tag==='pv'){const e=$('#pv');if(e)e.hidden=true;PVB=''}
  else if(tag==='ov'){const e=$('#ov');if(e)e.hidden=true;if(PVB){const b=PVB;PVB='';if(S.shows.some(x=>x.id===b))openPic(b)}}
  else if(tag==='edit')setEdit(false);
