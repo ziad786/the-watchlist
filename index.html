@@ -9,6 +9,20 @@
 <meta name="theme-color" content="#0f0e0c" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem("tvwl-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <script>
+/* A start that never finishes is remembered. The next open counts it, and a few
+   of those in a row means the copy on this phone is bad: the app offers to
+   repair itself instead of showing a splash that goes nowhere. */
+(function(){
+ try{
+  var raw=localStorage.getItem('tvwl-boot'),n=0;
+  try{n=(JSON.parse(raw||'{}').n|0)}catch(e){n=0}
+  n=n+1;
+  localStorage.setItem('tvwl-boot',JSON.stringify({n:n,t:Date.now()}));
+  if(n>=3)window.__wlBootFail=1;
+ }catch(e){}
+})();
+</script>
+<script>
 /* If the app ever fails to draw, say so instead of leaving a black screen. */
 (function(){
  var shown=false,done=false;
@@ -20,15 +34,31 @@
    d.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:#0f0e0c;color:#ece5d6;font:400 15px/1.5 system-ui,sans-serif';
    d.innerHTML='<div style="font:600 26px/1.2 Georgia,serif;color:#d4af5f">The Watchlist</div>'+
     '<div style="max-width:30ch;color:#b3a794">'+msg+'</div>'+
-    '<button id="wlf" style="min-height:46px;padding:0 26px;border:1px solid #d4af5f;border-radius:12px;background:#d4af5f;color:#0f0e0c;font:600 15px system-ui,sans-serif">Reload</button>';
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">'+
+    '<button id="wlf" style="min-height:46px;padding:0 26px;border:1px solid #d4af5f;border-radius:12px;background:#d4af5f;color:#0f0e0c;font:600 15px system-ui,sans-serif">Reload</button>'+
+    '<button id="wlr" style="min-height:46px;padding:0 22px;border:1px solid #6d6250;border-radius:12px;background:transparent;color:#d8cfc0;font:600 15px system-ui,sans-serif">Repair</button>'+
+    '</div>'+
+    '<div style="max-width:32ch;color:#8d8271;font-size:13px">Repair clears the app&rsquo;s offline copy only. Your list, favourites and pictures stay on this phone.</div>';
    document.body.appendChild(d);
    var b=d.querySelector('#wlf');if(b)b.onclick=function(){location.reload()};
+   var r=d.querySelector('#wlr');if(r)r.onclick=function(){window.__wlRepair(r)};
   }catch(e){}
  }
  window.__wlOk=function(){
   done=true;
-  try{var d=document.querySelector('#wlf');if(d&&d.parentNode)d.parentNode.remove();}catch(e){}
+  try{localStorage.setItem('tvwl-boot',JSON.stringify({n:0,t:Date.now()}))}catch(e){}
+  try{var d=document.querySelector('#wlf');if(d&&d.parentNode)d.parentNode.remove()}catch(e){}
  };
+ /* the same repair the reset page does, without needing another page: drop the
+    offline copy, keep the list, come back */
+ function repair(btn){
+  try{btn.disabled=true;btn.textContent='Repairing\u2026'}catch(e){}
+  var work=[];
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)work.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
+  try{if(window.caches&&caches.keys)work.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}catch(e){}
+  Promise.all(work).then(function(){try{localStorage.setItem('tvwl-boot',JSON.stringify({n:0,t:Date.now()}))}catch(e){}location.reload()},function(){location.reload()});
+ }
+ window.__wlRepair=repair;
  function drawn(){var m=document.getElementById('main');return !!(m&&m.childNodes.length)}
  addEventListener('error',function(ev){
   if(!ev||!ev.message||drawn())return;
@@ -38,7 +68,14 @@
   if(drawn())return;
   card('Something went wrong while starting. Reloading usually fixes it.');
  });
- setTimeout(function(){
+ /* the head runs before there is a body, so the card waits for one */
+ function bootCard(){
+  if(done||drawn())return;
+  card('This copy of the app did not start properly the last few times. Repair clears the offline copy and keeps your list.');
+ }
+ if(window.__wlBootFail){
+  if(document.body)bootCard();else document.addEventListener('DOMContentLoaded',bootCard);
+ } else setTimeout(function(){
   if(done||drawn())return;
   card('The app is taking longer than usual to start.');
  },4500);
