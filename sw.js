@@ -1,10 +1,12 @@
 /* The Watchlist - offline cache
-   v44: the bundled posters move out of the page into their own cached file, so
+   v45: a swipe follows the finger from its first pixel, the page arriving is
+   always shown from its own top line, and a neighbour only draws the cards one
+   screen can show. v44: the bundled posters move out of the page into their own cached file, so
    the page itself is a fifth of its old size and opens at once. v43: the page is stored only once a whole, complete copy has been fetched, so
    a half-downloaded page can never be served again. A stored copy is shown at
    once (the app opens instantly) and the newest build is fetched behind it.
    v42 was a recovery worker that dropped every cache and went network-first. */
-const V = 'watchlist-v44';
+const V = 'watchlist-v45';
 const PAGE = './index.html';
 const SHELL = [PAGE, './posters.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
