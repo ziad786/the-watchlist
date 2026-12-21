@@ -1,11 +1,12 @@
 /* The Watchlist - offline cache
-   v43: the page is stored only once a whole, complete copy has been fetched, so
+   v44: the bundled posters move out of the page into their own cached file, so
+   the page itself is a fifth of its old size and opens at once. v43: the page is stored only once a whole, complete copy has been fetched, so
    a half-downloaded page can never be served again. A stored copy is shown at
    once (the app opens instantly) and the newest build is fetched behind it.
    v42 was a recovery worker that dropped every cache and went network-first. */
-const V = 'watchlist-v43';
+const V = 'watchlist-v44';
 const PAGE = './index.html';
-const SHELL = [PAGE, './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const SHELL = [PAGE, './posters.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 /* a copy worth keeping: a complete page, not a fragment or an error page */
 async function whole(res){
