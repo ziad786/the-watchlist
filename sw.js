@@ -1,4 +1,6 @@
 /* The Watchlist - offline cache
+   v39: a swipe slides the next page in from the edge the whole way, drawn ahead
+   of time, so nothing is redrawn between the finger and the settle.
    v38: the tab strip is placed instantly, so a theme change cannot leave it half
    scrolled. v37: the tab strip shows its first tabs again when the active tab is one of
    them. v36: a page pan is always settled, so the list can never be left shifted
@@ -10,7 +12,7 @@
    Watched list. v30: back never leaves the app, at any level. v29: pictures are
    picked and saved in one tap. v28: the app opens from the phone's own copy
    first and updates itself in the background. */
-const V = 'watchlist-v38';
+const V = 'watchlist-v39';
 const PAGE = './index.html';
 const SHELL = [
   PAGE,
