@@ -492,11 +492,19 @@ const PICS=new Map();
 let IDBP=null;
 function idbOpen(){
  if(IDBP)return IDBP;
+ /* A database open can wait forever: another copy of the app can hold the
+    connection, and an upgrade that was interrupted leaves it blocked. Nothing
+    in the app may hang on it - the list lives in localStorage, so if the
+    pictures cannot be opened the app still opens, without them. */
  IDBP=new Promise((res,rej)=>{
-  let r;try{r=indexedDB.open('tvwl-pics',1)}catch(e){rej(e);return}
-  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('p'))d.createObjectStore('p')};
-  r.onsuccess=()=>res(r.result);
-  r.onerror=()=>rej(r.error||new Error('idb'));
+  let r,settled=false;
+  const fail=why=>{if(settled)return;settled=true;IDBP=null;rej(new Error(why||'idb'))};
+  const timer=setTimeout(()=>fail('idb timeout'),2500);
+  try{r=indexedDB.open('tvwl-pics',1)}catch(e){clearTimeout(timer);fail('idb');return}
+  r.onupgradeneeded=()=>{try{const d=r.result;if(!d.objectStoreNames.contains('p'))d.createObjectStore('p')}catch(e){}};
+  r.onsuccess=()=>{clearTimeout(timer);if(settled)return;settled=true;res(r.result)};
+  r.onerror=()=>{clearTimeout(timer);fail('idb')};
+  r.onblocked=()=>{clearTimeout(timer);fail('idb blocked')};
  });
  return IDBP;
 }
