@@ -232,7 +232,7 @@ h2{font-size:18px;margin:16px 0 8px}
 /* the two neighbouring pages, parked just off each edge: fixed so they always
    line up with the list whatever the scroll, and never in the flow, so they
    add nothing to the page height */
-.gh{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;overflow:hidden;contain:paint;pointer-events:none;z-index:0;will-change:transform}
+.gh{position:fixed;left:0;top:0;width:100%;pointer-events:none;z-index:0;will-change:transform}
 @media (prefers-reduced-motion:reduce){#main{transition:none!important}}
 :root{--fh:"Cormorant Garamond",Georgia,serif;--fb:Jost,system-ui,sans-serif;--rad:6px;--gap:12px;--tint:12;--glow:40}
 body{font-family:var(--fb)}
@@ -745,7 +745,7 @@ if(BKREST){setTimeout(()=>banner('Your list was restored from a backup taken '+n
 const by=st=>S.shows.filter(s=>s.st===st&&(!Q||(s.t+' '+s.n+' '+s.g+' '+s.p+' '+s.a).toLowerCase().includes(Q)));
 const card=s=>`<div class="card" data-id="${s.id}" style="--g:${COL[s.g]||'#999'}">${s.r!==''?`<div class="rt">${s.r}</div>`:''}<h3>${esc(s.t)}${s.fv?' <span style="color:#e0526b;font-size:.7em">♥</span>':''}</h3><div class="meta">${esc(s.g)}${s.sg?' › '+esc(s.sg):''}${s.p?' · '+esc(pls(s).join(' / ')):''}${s.ep?' · '+s.ep+' eps':''}</div>${s.n?`<p class="note">${esc(s.n)}</p>`:''}</div>`;
 function grouped(l){if(!l.length)return'';const g={};l.forEach(s=>(pls(s).length?pls(s):['Anywhere']).forEach(p=>(g[p]=g[p]||[]).push(s)));return Object.keys(g).sort((a,b)=>(PL.indexOf(a)+1||99)-(PL.indexOf(b)+1||99)).map(k=>`<h2>${esc(k)}<small>${g[k].length}</small></h2><div class="grid">${g[k].map(card).join('')}</div>`).join('')}
-function render(){if(window.SLEPT)return;try{for(const id of ['ghl','ghr']){const g=GH[id];if(g&&g.caps)g.caps=null}render0();window.__rt=0}catch(err){if(!window.__rt){window.__rt=1;setTimeout(render,80);return}$('#main').innerHTML='<div class="empty">Something went wrong drawing this page ('+esc(err&&err.message)+'). <button id="rl">Reload</button></div>';const b=$('#rl');if(b)b.onclick=()=>location.reload()}}
+function render(){if(window.SLEPT)return;try{render0();window.__rt=0}catch(err){if(!window.__rt){window.__rt=1;setTimeout(render,80);return}$('#main').innerHTML='<div class="empty">Something went wrong drawing this page ('+esc(err&&err.message)+'). <button id="rl">Reload</button></div>';const b=$('#rl');if(b)b.onclick=()=>location.reload()}}
 /* one page, drawn into whatever layer is handed to it: the page on screen and
    the two parked off the edges are the same drawing, so a swipe never has to
    build anything */
@@ -757,29 +757,21 @@ function drawInto(m,page){
  else{const l=by(page);m.innerHTML=`<p class="lead">${INTRO[page]}</p>`+(l.length?(page==='towatch'?grouped(l):`<div class="grid">${l.map(card).join('')}</div>`):`<div class="empty">Nothing here yet. Use “Add show”.</div>`)}
 }
 /* the tab strip, and which page the app remembers opening on */
-function navDraw(light){
+function navDraw(){
  try{localStorage.setItem('tvwl-v',V)}catch(e){}
  const tabs=[['tonight','Tonight'],['fav','♥ Favorites'],...ST];
- const nv0=$('#nav');
- /* a swipe only changes which tab is current. Rebuilding the strip throws away
-    eight buttons and lays them out again in the middle of the settle, so when
-    the strip is already the right one the marker is simply moved across. */
- const same=light&&nv0.children.length===tabs.length&&nv0.children[0].dataset.v===tabs[0][0];
- if(!same)$('#nav').innerHTML=tabs.map(([k,n])=>`<button data-v="${k}" class="${V===k?'on':''}${k==='fav'?' fvt':''}">${n}${SN[k]?`<b>${S.shows.filter(s=>s.st===k).length}</b>`:''}</button>`).join('');
- else for(const b of nv0.children){const on=b.dataset.v===V;if(b.classList.contains('on')!==on)b.classList.toggle('on',on)}
+ $('#nav').innerHTML=tabs.map(([k,n])=>`<button data-v="${k}" class="${V===k?'on':''}${k==='fav'?' fvt':''}">${n}${SN[k]?`<b>${S.shows.filter(s=>s.st===k).length}</b>`:''}</button>`).join('');
  /* the tab strip scrolls only as far as the active tab needs, so no tab is cut
     off at the left edge while the strip can help it */
- const nv=nv0,ac=nv.querySelector('.on');
+ const nv=$('#nav'),ac=nv.querySelector('.on');
  if(ac){
   const l=ac.offsetLeft,r=l+ac.offsetWidth,sl=nv.scrollLeft,cw=nv.clientWidth;
   let to=sl;
   if(r>sl+cw)to=r-cw+10;
   else if(l<sl)to=0;
   /* instant, not smooth: a smooth scroll can be cut short by the theme wipe
-     and leave the strip half way, which is how a tab ends up cut at the left.
-     A swipe is the exception: the strip glides to the tab the page is landing
-     on, so the two move together instead of the strip snapping on its own. */
-  if(to!==sl)nv.scrollTo({left:to,behavior:light?'smooth':'auto'});
+     and leave the strip half way, which is how a tab ends up cut at the left */
+  if(to!==sl)nv.scrollTo({left:to,behavior:'auto'});
  }
 }
 function render0(){
@@ -1473,35 +1465,7 @@ function ghRest(){
 function ghPlace(el,r){
  const m=mainEl();if(!m||!el)return;
  if(!r)r=m.getBoundingClientRect();
- /* the page you are going to is always shown from its own first line, which is
-    where it will be once the swipe lands: the list's scroll offset is not its */
- el.style.top=(r.top+(window.scrollY||0))+'px';el.style.left=r.left+'px';el.style.width=r.width+'px';
-}
-/* A neighbour is only ever seen for the length of one slide, and only its first
-   screenful: the rest of its page is under the fold the whole time. So the
-   cards below that line are lifted out of the layer before it is painted, and
-   put back the moment it becomes the real page. Three layers stop being three
-   whole pages of cards and posters at once. */
-const GHMAX=12;
-function ghCap(el){
- const caps=[];let seen=0;
- el.querySelectorAll('.grid,.fg').forEach(box=>{
-  const out=[];let cut=false;
-  for(const k of Array.from(box.children)){
-   if(k.matches('.card,.fc,.slot')){seen++;if(seen>GHMAX)cut=true}
-   if(cut)out.push(k);
-  }
-  if(out.length){const f=document.createDocumentFragment();out.forEach(n=>f.appendChild(n));caps.push([box,f])}
- });
- return caps.length?caps:null;
-}
-/* the rest of the page comes back under the fold, one container per frame, so
-   no single frame has to lay out a whole page */
-function ghUncap(caps){
- if(!caps||!caps.length)return;
- const put=i=>{const c=caps[i];if(!c)return;try{c[0].appendChild(c[1])}catch(e){}
-  if(i+1<caps.length)requestAnimationFrame(()=>put(i+1))};
- put(0);
+ el.style.top=r.top+'px';el.style.left=r.left+'px';el.style.width=r.width+'px';
 }
 /* the neighbour in a direction, drawn now only if it is not already waiting */
 function ensureGhost(dir){
@@ -1511,9 +1475,10 @@ function ensureGhost(dir){
  if(!(g&&g.page===page&&g.gen===GGEN)){
   drawInto(el,page);
   el.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
-  GH[el.id]={page:page,gen:GGEN,caps:ghCap(el)};
+  GH[el.id]={page:page,gen:GGEN};
  }
  ghPlace(el);
+ el.style.willChange='transform';
  return dir;
 }
 /* is that neighbour already waiting? */
@@ -1536,10 +1501,10 @@ function ghRender(){
   const id=['ghl','ghr'].find(k=>{const g=GH[k],w=want[k];return !g||g.page!==w||(w!==null&&g.gen!==GGEN)});
   if(!id)return;
   const el=document.getElementById(id),page=want[id];
-  if(page===null){el.innerHTML='';GH[id]={page:null,gen:GGEN,caps:null};return step()}
+  if(page===null){el.innerHTML='';GH[id]={page:null,gen:GGEN};return step()}
+  GH[id]={page:page,gen:GGEN};
   drawInto(el,page);
   el.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
-  GH[id]={page:page,gen:GGEN,caps:ghCap(el)};
   ghPlace(el);ghRest();
   GHRUN=requestAnimationFrame(step);
  };
@@ -1563,9 +1528,9 @@ function pSettle(force){
   pTOK++;pPending=null;
   pLive=false;pLock=0;pd=0;pTgt=0;clearTimeout(pW);
   const m=mainEl();
-  if(m){m.getAnimations().forEach(a=>{try{a.cancel()}catch(e){}});m.style.transform=''}
+  if(m){m.getAnimations().forEach(a=>{try{a.cancel()}catch(e){}});m.style.transform='';m.style.willChange=''}
   for(const id of ['ghl','ghr']){const el=document.getElementById(id);if(!el)continue;
-   el.getAnimations().forEach(a=>{try{a.cancel()}catch(e){}})}
+   el.getAnimations().forEach(a=>{try{a.cancel()}catch(e){}});el.style.willChange=''}
   ghRest();
   /* the picture swipe settles with it, so a half-swiped picture can never be
      left sitting across the screen either */
@@ -1601,24 +1566,24 @@ function commitPage(dir,page){
     showing now: a tab tap or a second swipe in the middle of the settle can
     never drag the list somewhere nobody asked for */
  if(!m||!t||!o||!page||PAGES[PAGES.indexOf(prev)+dir]!==page){pSettle(1);return}
- const W=pWidth(),r=pRect,cap=GH[t.id]?GH[t.id].caps:null;
+ const W=pWidth(),r=pRect;
  o.id='gh-tmp';
  t.id='main';
  t.classList.remove('gh');
- t.style.position='';t.style.left='';t.style.top='';t.style.width='';t.style.transform='';
+ t.style.position='';t.style.left='';t.style.top='';t.style.width='';t.style.transform='';t.style.willChange='';
  m.id=dir>0?'ghl':'ghr';
  m.classList.add('gh');
  if(r){m.style.top=r.top+'px';m.style.left=r.left+'px';m.style.width=r.width+'px'}
  m.style.transform='translate3d('+((dir>0?-1:1)*W)+'px,0,0)';
+ m.style.willChange='';
  o.id=dir>0?'ghr':'ghl';
  o.style.transform='translate3d('+((dir>0?1:-1)*W)+'px,0,0)';
- GH[m.id]={page:prev,gen:GGEN,caps:null};
- GH[o.id]={page:null,gen:-1,caps:null};
+ o.style.willChange='';
+ GH[m.id]={page:prev,gen:GGEN};
+ GH[o.id]={page:null,gen:-1};
  o.innerHTML='';
- /* the cards the neighbour was not drawing come back now that it is the page */
- ghUncap(cap);
  V=page;
- try{navDraw(true)}catch(e){}
+ try{navDraw()}catch(e){}
  try{window.scrollTo(0,0)}catch(e){}
  pSettle(1);
  ghSync(80);
@@ -1660,17 +1625,17 @@ document.addEventListener('touchmove',e=>{
  if(!pLive||e.touches.length!==1)return;
  const t=e.touches[0],dx=t.clientX-px0,dy=t.clientY-py0;
  if(!pLock){
-  if(Math.abs(dx)>3&&Math.abs(dx)>=Math.abs(dy)){
+  if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2){
    pLock=1;
    const m=mainEl();
-   if(m){pRect=m.getBoundingClientRect();PW=window.innerWidth||pRect.width}
+   if(m){pRect=m.getBoundingClientRect();PW=window.innerWidth||pRect.width;m.style.willChange='transform'}
    /* the page on the side being pulled from, if it is already drawn: if it is
       not, the pull still follows the finger and it is drawn on release */
    pTgt=readyGhost(dx<0?1:-1);
-   if(pTgt){const el=ghEl(pTgt);ghPlace(el,pRect);
+   if(pTgt){const el=ghEl(pTgt);ghPlace(el,pRect);el.style.willChange='transform';
     el.style.transform='translate3d('+(pTgt*pWidth())+'px,0,0)'}
   }
-  else if(Math.abs(dy)>6){pLock=2;return}
+  else if(Math.abs(dy)>8){pLock=2;return}
   else return;
  }
  if(pLock!==1)return;
@@ -1683,7 +1648,7 @@ document.addEventListener('touchmove',e=>{
   if(nt!==pTgt){
    if(pTgt){const o=ghEl(pTgt);if(o)o.style.transform='translate3d('+(pTgt*pWidth())+'px,0,0)'}
    pTgt=nt;
-   if(pTgt){const el=ghEl(pTgt);ghPlace(el,pRect)}
+   if(pTgt){const el=ghEl(pTgt);ghPlace(el,pRect);el.style.willChange='transform'}
   }
  }
  let d=dx;
